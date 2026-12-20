@@ -63,7 +63,7 @@ NeptuneShader/
     ├── *.vsh, *.fsh (4, 5)             modlu boyutlar, 45 program (aşağıdaki liste)
     ├── world0/*.vsh, *.fsh (4, 5)      Dünya, aynı 45 program
     ├── world1/*.vsh, *.fsh (4, 5)      End, aynı 45 program
-    └── world-1/*.vsh, *.fsh (4, 5)     Nether, shadow ve dh_shadow olmadan 43 program
+    └── world-1/*.vsh, *.fsh (4, 5)     Nether, gölge programları olmadan 43 program
 ```
 
 Her programın bir `.vsh` ve bir `.fsh` dosyası vardır:

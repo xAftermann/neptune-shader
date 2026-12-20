@@ -143,7 +143,7 @@ def directives(source, where, found):
 
 
 def category(name):
-    if name in ("shadow", "dh_shadow"):
+    if "shadow" in name:
         return "shadow"
     if name == "dh_water":
         return "dh"
@@ -233,7 +233,7 @@ def main():
                     fail(f"{loader}, {world}", f"colortex{number} biçimi")
     for world in WORLDS:
         there = {p.stem for p in (SHADERS / world).glob("*.fsh")}
-        missing = {n for n in PROGRAMS if n not in there} - ({"shadow", "dh_shadow"} if world == "world-1" else set())
+        missing = {n for n in PROGRAMS if n not in there} - ({n for n in PROGRAMS if "shadow" in n} if world == "world-1" else set())
         for name in missing | (there - set(PROGRAMS)):
             fail(world or "kök", f"{name} programı tabloyla uyuşmuyor")
     if "-v" in sys.argv:

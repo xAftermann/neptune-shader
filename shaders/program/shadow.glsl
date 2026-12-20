@@ -15,6 +15,9 @@
 
 #ifdef VERTEX
 
+// Iris hands the ids of mobs and chests over in the place where blocks have mc_Entity. Read as a block such an id can
+// be any plant, so these two programs (OBJECTS) must not look at it.
+#ifndef OBJECTS
 #include "/lib/waving.glsl"
 #include "/lib/flame.glsl"
 #include "/lib/foliage.glsl"
@@ -22,6 +25,7 @@
 in vec2 mc_Entity;
 in vec2 mc_midTexCoord;
 in vec4 at_midBlock;
+#endif
 
 out vec2 uv;
 out vec4 tint;
@@ -30,9 +34,12 @@ flat out int block;
 void main() {
     uv = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     tint = gl_Color;
-    block = int(mc_Entity.x + 0.5);
 
     vec3 scene = transform(shadowModelViewInverse, (gl_ModelViewMatrix * gl_Vertex).xyz);
+#ifdef OBJECTS
+    block = 0;
+#else
+    block = int(max(mc_Entity.x, 0.0) + 0.5);
     float level = cleanLight((gl_TextureMatrix[1] * gl_MultiTexCoord1).xy).y;
     // The shadow of a single plant is smaller than a pixel far away. Every block has its own limit, so there is no line.
     vec3 middle = scene + at_midBlock.xyz / 64.0;
@@ -42,6 +49,7 @@ void main() {
     }
     vec3 face = normalize(mat3(shadowModelViewInverse) * (gl_NormalMatrix * gl_Normal));
     scene += plantOffset(block, scene, at_midBlock.xyz / 64.0, gl_MultiTexCoord0.y < mc_midTexCoord.y, level, face);
+#endif
     gl_Position = vec4(distortShadow(sceneToShadow(scene)), 1.0);
 }
 

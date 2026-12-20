@@ -19,6 +19,8 @@ LATE = "#if defined IS_IRIS && MC_VERSION >= 11800\n/* DRAWBUFFERS:42 */\n#else\
 # name: body, outputs, extra defines
 PROGRAMS = {
     "shadow": ("shadow", "0", []),
+    "shadow_entities": ("shadow", "0", ["OBJECTS"]),
+    "shadow_block": ("shadow", "0", ["OBJECTS"]),
     "gbuffers_basic": ("basic", "0123", []),
     "gbuffers_line": ("basic", "0123", ["LINES"]),
     "gbuffers_skybasic": ("sky", "0", []),
@@ -81,7 +83,7 @@ def files():
     for folder, dimension in FOLDERS.items():
         for name in PROGRAMS:
             # No light with a direction in the Nether, so there is nothing to cast a shadow
-            if folder == "world-1" and name in ("shadow", "dh_shadow"):
+            if folder == "world-1" and "shadow" in name:
                 continue
             for ending, stage in ((".vsh", "VERTEX"), (".fsh", "FRAGMENT")):
                 yield SHADERS / folder / (name + ending), entry(name, stage, dimension)

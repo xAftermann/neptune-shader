@@ -2,6 +2,10 @@
 
 Neptune Shader, woldan wno91x xafterman xaeonn. Copyright 2026. All rights reserved.
 
+## 1.1.1
+
+- Fixed torn shadows of players and mobs in motion with Iris
+
 ## 1.1.0
 
 Neptune Shader

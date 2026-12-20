@@ -20,7 +20,7 @@ BUTTONS = {"ABOUT", "TONEMAP", "AURORA", "GLOWING_ORES", "CLOUD_STYLE", "OUTLINE
            "UNDERWATER_DISTORTION", "ENTITY_SHADOWS", "INTERACTIVE_WATER_PHYSICS", "NETHER_PORTAL_STYLE",
            "LIGHT_FLICKER", "BLOOD_MOON", "COLOR_PROFILE", "DOF_MODE", "MOTION_BLUR", "ANAMORPHIC_FLARE", "INTERACTIVE_FOLIAGE"}
 
-PROGRAMS = {"shadow", "final", "dh_terrain", "dh_water", "dh_generic", "dh_shadow", "deferred", "composite"}
+PROGRAMS = {"shadow", "shadow_entities", "shadow_block", "final", "dh_terrain", "dh_water", "dh_generic", "dh_shadow", "deferred", "composite"}
 PROGRAMS |= {f"deferred{i}" for i in range(1, 3)} | {f"composite{i}" for i in range(1, 15)}
 PROGRAMS |= {"gbuffers_" + n for n in """basic line skybasic skytextured clouds terrain damagedblock textured textured_lit
     entities entities_glowing entities_translucent block block_translucent hand hand_water water weather beaconbeam armor_glint
