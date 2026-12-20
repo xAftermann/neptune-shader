@@ -2,16 +2,15 @@
 
 Neptune Shader, woldan wno91x xafterman xaeonn. Copyright 2026. All rights reserved.
 
-A water focused shader pack for Minecraft with Iris and OptiFine, and NeptuneAudio, an optional Fabric mod for sounds and footprints. Each works without the other.
+A water focused shader pack for Minecraft with Iris and OptiFine.
 
-## Download
+**[Download](https://github.com/xAftermann/neptune-shader/releases/latest)** | **[Discord](https://discord.gg/6dAdB9UCun)** | **[NeptuneAudio, the sound mod](https://github.com/xAftermann/neptune-audio)**
 
-Both files are on the Releases page.
+## Install
 
-- `Neptune_Shader.zip` goes into `.minecraft/shaderpacks`
-- `NeptuneAudio-*.jar` goes into `.minecraft/mods`, it needs Fabric API and Minecraft 1.21 or 1.21.1
+Put `Neptune_Shader.zip` from the [Releases page](https://github.com/xAftermann/neptune-shader/releases/latest) into `.minecraft/shaderpacks` and choose it in the shader menu.
 
-## Shader
+## Features
 
 - Boat wakes, ripples, caustics and underwater light
 - Volumetric clouds and fog, own skies for the Nether and the End
@@ -24,15 +23,13 @@ Tested on Minecraft 1.21.1 with Iris and an AMD RX 9070. NVIDIA and Intel are no
 
 ## NeptuneAudio
 
-- Items, blocks and projectiles make a sound when they fall into water, by speed and weight
-- Diving, sea ambience, fire, flint, portal and damage sounds
-- Footprints in sand, snow and mud
-- Every part has its own switch in Music & Sounds
-- Water muffles sounds between the two sides of the surface
-- Works together with Sound Physics Remastered
-- Client only, sends no packets
+The optional Fabric mod for this pack has its own repository: **[xAftermann/neptune-audio](https://github.com/xAftermann/neptune-audio)**
 
-Build it with `python tools/buildmod.py` and a JDK 21 or newer.
+It adds water, sea, fire, portal and damage sounds and footprints. Shader and mod work without each other.
+
+## Discord
+
+Questions, bugs, ideas and news about new versions: **https://discord.gg/6dAdB9UCun**
 
 ## License
 

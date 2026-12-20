@@ -24,8 +24,6 @@ NeptuneShader/
 │   ├── IrisPatch.java (ek)      iris.py'nin Iris'i çağıran parçası
 │   ├── entries.py (4)            dört klasörün giriş dosyalarını üretir ve denetler
 │   ├── install_neptune_audio.py (ek)  isteğe bağlı ses modlarını Modrinth'ten kurar, pakete girmez
-│   ├── watersounds.py (ek)    NeptuneAudio seslerini üretir
-│   ├── buildmod.py (ek)       NeptuneAudio modunu derler
 │   ├── noisegen.py (2)           gürültü dokularını üretir
 │   ├── state.py (ek)             NEPTUNE_STATE.md dosyasını koddan yeniler ve denetler
 │   └── pack.py (6)               dist/Neptune_Shader.zip dosyasını yazar
@@ -637,7 +635,7 @@ Gölge geçişi `distortShadow(sceneToShadow(scene))` yazar, okuyan fonksiyonlar
 - Kökte itme tam sıfırdır. İki bloklu bitkide üst blok alttaki ucun kaldığı yerden başlar.
 - Şeker kamışı, kelp ve sarkan sarmaşıklar köklerinin yerini bilmez. İtme ayak veya tavan hizasında sıfıra iner ve 0.8 bloktan uzağa ulaşmaz.
 - Oyuncunun yeri Iris'te `relativeEyePosition` ile bulunur, üçüncü şahısta da doğrudur. OptiFine'da kameranın yeri kullanılır.
-- Paket ses çalmaz, seslerle ilgili uniform yoktur. `tools/install_neptune_audio.py` ayrı modlar kurar, `NeptuneMods/NeptuneAudio` kendi modumuzdur. İkisi de pakete girmez.
+- Paket ses çalmaz, seslerle ilgili uniform yoktur. `tools/install_neptune_audio.py` ayrı modlar kurar, NeptuneAudio kendi modumuzdur ve ayrı depodadır (https://github.com/xAftermann/neptune-audio). İkisi de pakete girmez.
 
 ### İşlevler
 

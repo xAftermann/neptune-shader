@@ -32,9 +32,9 @@ def main():
     run("git", "fetch", "origin")
     if run("git", "rev-parse", "HEAD") != run("git", "rev-parse", "@{u}"):
         sys.exit("Dal GitHub'daki ile aynı değil, önce gönder")
-    files = [ROOT / "dist" / "Neptune_Shader.zip", *sorted((ROOT / "dist").glob("NeptuneAudio-*.jar"))]
-    if len(files) != 2 or not files[0].is_file():
-        sys.exit("dist içinde bir zip ve bir jar olmalı")
+    files = [ROOT / "dist" / "Neptune_Shader.zip"]
+    if not files[0].is_file():
+        sys.exit("dist içinde Neptune_Shader.zip yok")
     print(run("gh", "release", "create", f"v{version}", *map(str, files), "--target", run("git", "rev-parse", "HEAD"),
               "--title", f"Neptune Shader {version}", "--notes", notes[1].strip()))
 
