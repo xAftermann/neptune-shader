@@ -1,0 +1,567 @@
+# Neptune Shader
+# woldan wno91x xafterman xaeonn
+# Copyright 2026. All rights reserved.
+
+
+#################### Profiller ####################
+
+profile.comment=Performans ayarlarının hepsini tek seferde değiştirir. Su birikintisi, pus, berrak su, parlayan cevher ve Adil Oyun ayarlarını da sıfırlar. Renkler ve diğer görünüm ayarlarınız olduğu gibi kalır.
+profile.PVP_ESPORTS=PvP Espor
+profile.PVP_ESPORTS.comment=Turnuvalar için. Berrak su ve en yüksek FPS; pus, su birikintisi, bulanıklık ve parlayan cevher yok. Gece gökyüzü ve kara delik kalır.
+profile.LOW=Düşük
+profile.LOW.comment=Dizüstü bilgisayarlar ve tümleşik ekran kartları için.
+profile.MEDIUM=Orta
+profile.MEDIUM.comment=Eski ekran kartları için.
+profile.HIGH=Yüksek
+profile.HIGH.comment=Varsayılan ayar. 1080p çözünürlükte orta sınıf kartlar için.
+profile.ULTRA=Ultra
+profile.ULTRA.comment=Güçlü kartlar ve ekran görüntüleri için.
+profile.EXTREME=Ekstrem
+profile.EXTREME.comment=Yalnızca en hızlı kartlar için!
+
+option.ABOUT=Neptune Shader
+option.ABOUT.comment=Yapımcı: woldan wno91x xafterman xaeonn. Tüm hakları saklıdır.
+value.ABOUT.0=1.0
+value.ABOUT.1=1.0
+
+
+#################### Işık ve gölgeler ####################
+
+screen.LIGHTING=IŞIK VE GÖLGELER
+screen.LIGHTING.comment=Güneş, gökyüzü, meşaleler, gölgeler ve köşe gölgeleri.
+
+option.MINIMUM_LIGHT=En Az Işık
+option.MINIMUM_LIGHT.comment=Mağaralarda ve karanlık odalarda kalan zayıf ışık. Kapalıyken meşalesiz hiçbir şey göremezsiniz!
+value.MINIMUM_LIGHT.0.00=Kapalı
+option.SUNLIGHT_STRENGTH=Güneş Işığı
+option.SUNLIGHT_STRENGTH.comment=Güneşten ve aydan doğrudan gelen ışığın parlaklığı.
+option.SKYLIGHT_STRENGTH=Gökyüzü Işığı
+option.SKYLIGHT_STRENGTH.comment=Gökyüzünden gölgelere düşen yumuşak ışığın parlaklığı.
+
+screen.SHADOWS=Gölgeler
+screen.SHADOWS.comment=Gölgelerin çözünürlüğü, mesafesi ve yumuşaklığı.
+
+option.shadowMapResolution=Gölge Çözünürlüğü
+option.shadowMapResolution.comment=Yüksek değerler gölge kenarını keskinleştirir ve daha çok ekran belleği kullanır. 8192 yalnızca çok güçlü kartlar içindir!
+option.shadowDistance=Gölge Mesafesi
+option.shadowDistance.comment=Gerçek gölgelerin çizildiği mesafe. Daha uzakta neyin karanlık olduğuna oyunun gökyüzü ışığı karar verir. Mesafe uzadıkça aynı keskinlik için çözünürlüğü de artırın.
+value.shadowDistance.64.0=4 Yığın
+value.shadowDistance.80.0=5 Yığın
+value.shadowDistance.96.0=6 Yığın
+value.shadowDistance.128.0=8 Yığın
+value.shadowDistance.160.0=10 Yığın
+value.shadowDistance.192.0=12 Yığın
+value.shadowDistance.256.0=16 Yığın
+value.shadowDistance.320.0=20 Yığın
+value.shadowDistance.384.0=24 Yığın
+value.shadowDistance.512.0=32 Yığın
+option.SHADOW_SAMPLES=Gölge Örnek Sayısı
+option.SHADOW_SAMPLES.comment=Yumuşak gölge kenarı için piksel başına okuma sayısı. Kenar yumuşatma kapalıyken düşük değerler kumlu görünür.
+option.SHADOW_SOFTNESS=Gölge Yumuşaklığı
+option.SHADOW_SOFTNESS.comment=Gölgelerin çevresindeki yumuşak kenarın genişliği.
+option.PCSS=Mesafeye Göre Yumuşama
+option.PCSS.comment=Gölge nesneye değdiği yerde keskindir, uzaklaştıkça yumuşar. Gerçek güneş ışığı da böyledir.
+option.CONTACT_SHADOWS=Temas Gölgeleri
+option.CONTACT_SHADOWS.comment=Gölge haritasının kaçırdığı küçük boşlukları doldurur. Çimen, meşale ve çitler artık havada duruyor gibi görünmez.
+option.COLORED_SHADOWS=Renkli Gölgeler
+option.COLORED_SHADOWS.comment=Boyalı camdan, buzdan veya sudan geçen ışık onun rengini alır.
+option.ENTITY_SHADOWS=Varlık Gölgeleri
+option.ENTITY_SHADOWS.comment=Canlı ve oyuncuların gerçek gölgeleri. Hızlı, gölge mesafesinin dörtte birinde durur ve kalabalık sunucular için iyidir. Iris ister, OptiFine hepsini çizer.
+value.ENTITY_SHADOWS.0=Kapalı
+value.ENTITY_SHADOWS.1=Hızlı
+value.ENTITY_SHADOWS.2=Tam
+option.BLOCK_ENTITY_SHADOWS=Sandık ve Tabela Gölgesi
+option.BLOCK_ENTITY_SHADOWS.comment=Sandık, tabela, sancak ve kafalar gölge düşürür. Bunlarla dolu lobilerde kapat.
+
+screen.BLOCKLIGHT=Blok Işığı
+screen.BLOCKLIGHT.comment=Meşaleler, lav, eldeki ışıklar ve parlayan dokular.
+
+option.BLOCKLIGHT_STRENGTH=Blok Işığı
+option.BLOCKLIGHT_STRENGTH.comment=Meşale, lav ve diğer bütün ışık kaynaklarının parlaklığı.
+option.BLOCKLIGHT_KELVIN=Alev Sıcaklığı
+option.BLOCKLIGHT_KELVIN.comment=Meşale ve fener ışığının rengi. Düşük değerler koyu turuncu, yüksek değerler beyaza yakındır.
+suffix.BLOCKLIGHT_KELVIN=K
+option.COLORED_LIGHTS=Renkli Işıklar
+option.COLORED_LIGHTS.comment=Ruh ateşi odayı camgöbeği, redstone kırmızı, ametist mor aydınlatır. Renk, ekranınızda görünen ışık kaynaklarından alınır.
+option.COLORED_LIGHT_STRENGTH=Işık Rengi Gücü
+option.COLORED_LIGHT_STRENGTH.comment=Bu ışıkların renginin ne kadar güçlü olacağı.
+option.HANDHELD_LIGHT=Eldeki Işık
+option.HANDHELD_LIGHT.comment=Elinizdeki ışık kaynağı çevrenizi aydınlatır. İki el de kendi rengini korur.
+option.HANDHELD_STRENGTH=Eldeki Işık Gücü
+option.HANDHELD_STRENGTH.comment=Elinizdeki ışığın parlaklığı.
+option.EMISSION_STRENGTH=Parlama Gücü
+option.EMISSION_STRENGTH.comment=Fener, cevher ve göz gibi parlayan dokuların parlaklığı. Işığın ne kadar uzağa ulaştığını değiştirmez.
+option.MODDED_LIGHTS=Modların Işıkları
+option.MODDED_LIGHTS.comment=Başka modların ışık kaynakları da parlar. Iris 1.7 ve üstünde tam doğru çalışır, diğerlerinde ışık düzeyinden tahmin edilir.
+option.LIGHT_FLICKER=Alev Titremesi
+option.LIGHT_FLICKER.comment=Sıcak ışıklar gerçek ateş gibi hafifçe oynar. Yavaş ve yumuşaktır, gözü yormaz.
+value.LIGHT_FLICKER.0=Kapalı
+value.LIGHT_FLICKER.1=Hafif
+value.LIGHT_FLICKER.2=Güçlü
+option.LIGHT_HALOS=Işık Haleleri
+option.LIGHT_HALOS.comment=Gece lambaların çevresindeki havada yumuşak bir parıltı. Yağmurda ve nemli biyomlarda güçlenir. Bloom açık olmalı.
+value.LIGHT_HALOS.0.00=Kapalı
+
+screen.OCCLUSION=Köşe Gölgeleri (AO)
+screen.OCCLUSION.comment=Köşelerdeki ve nesnelerin altındaki kararma.
+
+option.GTAO=Köşe Gölgeleri
+option.GTAO.comment=Köşeler, kıvrımlar ve nesnelerin altı gerçek ışıktaki gibi kararır. Kapalıyken oyunun kendi yumuşak ışıklandırması kullanılır.
+option.GTAO_STEPS=AO Kalitesi
+option.GTAO_STEPS.comment=Her yöndeki adım sayısı. Düşük değerler ince nesneleri kaçırabilir.
+option.GTAO_RADIUS=AO Yarıçapı
+option.GTAO_RADIUS.comment=Bir duvarın kaç blok ötesini hâlâ karartabileceği.
+option.GTAO_STRENGTH=AO Gücü
+option.GTAO_STRENGTH.comment=Köşelerin ne kadar koyu olacağı.
+option.SSGI=Seken Işık (SSGI)
+option.SSGI.comment=Renkli bir bloktan seken ışık çevresindeki blokları boyar. Yalnızca ekranda görünenler ışık yollar. Çok maliyetlidir!
+option.SSGI_STEPS=Seken Işık Kalitesi
+option.SSGI_STEPS.comment=Her ışındaki adım sayısı. Düşük değerler ince nesneleri kaçırır.
+option.SSGI_STRENGTH=Seken Işık Gücü
+option.SSGI_STRENGTH.comment=Blokların birbirine yansıttığı renklerin gücü.
+
+
+#################### End ####################
+
+screen.THEEND=END (KARA DELİK VE NEBULA)
+screen.THEEND.comment=Kara delik, nebula, yıldızlar ve adalara düşen ışık.
+
+option.BLACK_HOLE=Kara Delik
+option.BLACK_HOLE.comment=Parlayan diskiyle birlikte kara delik. Kapalıyken yalnızca nebula ve yıldızlar kalır.
+option.BLACK_HOLE_STEPS=Kara Delik Kalitesi
+option.BLACK_HOLE_STEPS.comment=Işığı deliğin çevresinde büken hesabın adım sayısı. Yüksek değerler daha temiz bir halka verir.
+option.BLACK_HOLE_SIZE=Kara Delik Boyutu
+option.BLACK_HOLE_SIZE.comment=Gökyüzünün ne kadarını kaplayacağı.
+option.BLACK_HOLE_TILT=Disk Eğimi
+option.BLACK_HOLE_TILT.comment=Parlayan diski hangi açıdan gördüğünüz. 0 tam yandan, 90 tam üstten gösterir.
+suffix.BLACK_HOLE_TILT=°
+option.BLACK_HOLE_SPEED=Disk Dönüş Hızı
+option.BLACK_HOLE_SPEED.comment=Gazın deliğin çevresinde dönme hızı. İç kısım her zaman kenardan daha hızlıdır.
+value.BLACK_HOLE_SPEED.0.00=Durgun
+option.BLACK_HOLE_ELEVATION=Ufuktan Yükseklik
+option.BLACK_HOLE_ELEVATION.comment=Kara deliğin gökyüzünde ne kadar yüksekte durduğu. End'deki gölgeler de ona göre düşer.
+suffix.BLACK_HOLE_ELEVATION=°
+option.DISK_BRIGHTNESS=Disk Parlaklığı
+option.DISK_BRIGHTNESS.comment=Deliğin çevresindeki sıcak gazın parlaklığı.
+option.DISK_DOPPLER=Doppler Etkisi
+option.DISK_DOPPLER.comment=Diskin size doğru dönen tarafı daha parlak ve daha beyaz görünür.
+value.DISK_DOPPLER.0.00=Kapalı
+option.NEBULA_INTENSITY=Nebula Yoğunluğu
+option.NEBULA_INTENSITY.comment=End gökyüzündeki mor ve pembe gaz bulutlarının parlaklığı.
+value.NEBULA_INTENSITY.0.00=Kapalı
+option.NEBULA_DETAIL=Nebula Detayı
+option.NEBULA_DETAIL.comment=Yüksek değerler nebulaya daha ince iplikler ekler.
+option.END_STAR_BRIGHTNESS=Yıldız Parlaklığı
+option.END_STAR_BRIGHTNESS.comment=End gökyüzündeki yıldızların parlaklığı.
+value.END_STAR_BRIGHTNESS.0.00=Kapalı
+option.END_FOG_DENSITY=Sis Yoğunluğu
+option.END_FOG_DENSITY.comment=Adaların arasındaki mor pusun yoğunluğu. Gökyüzünü hiçbir zaman kapatmaz.
+value.END_FOG_DENSITY.0.00=Kapalı
+option.END_LIGHT_STRENGTH=Kara Delik Işığı
+option.END_LIGHT_STRENGTH.comment=Kara delikten adalara düşen lavanta renkli ışığın parlaklığı.
+option.END_AMBIENT=Ortam Işığı
+option.END_AMBIENT.comment=Gölgelerdeki mor ışığın parlaklığı.
+option.END_RIM_LIGHT=End Kenar Işığı
+option.END_RIM_LIGHT.comment=Kara deliğin önünde duran nesnelerin kenarındaki ince parlak çizgi.
+value.END_RIM_LIGHT.0.00=Kapalı
+option.END_FLASH=End Işıkları
+option.END_FLASH.comment=End'de ışık parladığında nebula da onunla birlikte aydınlanır. Iris ve Minecraft 1.21.9 veya üstü gerekir. OptiFine'da ejderha savaşı sırasında kara deliğin ışığı yavaşça atar.
+
+
+#################### Dünya gökyüzü ####################
+
+screen.SKY=DÜNYA GÖKYÜZÜ VE BULUTLAR
+screen.SKY.comment=Güneşin yolu, sis, bulutlar, gece gökyüzü ve hava durumu.
+
+screen.ATMOSPHERE=Atmosfer
+screen.ATMOSPHERE.comment=Güneşin yolu, sis ve ışık huzmeleri.
+
+option.SUN_TILT=Güneş Yolu Açısı
+option.SUN_TILT.comment=Güneşin ve ayın yolunu yana yatırır. 0 değerinde tam tepeden geçerler ve öğlen duvarlar düz görünür.
+suffix.SUN_TILT=°
+option.SUN_SIZE=Güneş Boyutu
+option.SUN_SIZE.comment=Güneşin gökyüzündeki boyutu.
+option.FOG_DENSITY=Sis Yoğunluğu
+option.FOG_DENSITY.comment=Uzaktaki pusun yoğunluğu.
+value.FOG_DENSITY.0.00=Kapalı
+option.BORDER_FOG=Sınır Sisi
+option.BORDER_FOG.comment=Yüklenen dünyanın kenarını gökyüzüyle kaynaştırır.
+option.BIOME_FOG=Biyom Havası
+option.BIOME_FOG.comment=Çöl ve çorak arazide sıcak toz, bataklık ve ormanlarda nemli pus, derin karanlıkta kasvet.
+value.BIOME_FOG.0.00=Kapalı
+option.VALLEY_MIST=Vadi Pusu
+option.VALLEY_MIST.comment=Vadilerde, ormanlarda ve bataklıklarda alçak pus. Gün doğarken en yoğundur, öğlen neredeyse kaybolur. Mağaralarda hiç olmaz.
+option.MORNING_MIST=Pus Miktarı
+option.MORNING_MIST.comment=Vadi pusunun yoğunluğu.
+value.MORNING_MIST.0.00=Kapalı
+option.MIST_BASE_HEIGHT=Pus Yüksekliği
+option.MIST_BASE_HEIGHT.comment=Pus bu yüksekliğin altında en yoğundur, üstünde hızla incelir. 63 deniz seviyesidir.
+option.VOLUMETRIC_LIGHT=Işık Huzmeleri
+option.VOLUMETRIC_LIGHT.comment=Siste, yaprakların arasında ve su altında görünen güneş ışınları.
+option.VOLUMETRIC_STEPS=Huzme Kalitesi
+option.VOLUMETRIC_STEPS.comment=Her ışın boyunca alınan örnek sayısı. Yüksek değerler kumlanmayı giderir.
+option.VOLUMETRIC_STRENGTH=Huzme Gücü
+option.VOLUMETRIC_STRENGTH.comment=Işık huzmelerinin parlaklığı.
+
+screen.CLOUDS=Bulutlar
+screen.CLOUDS.comment=Bulutların şekli, yüksekliği ve kalitesi.
+
+option.VOLUMETRIC_CLOUDS=Hacimli Bulutlar
+option.VOLUMETRIC_CLOUDS.comment=Kendi ışığı ve gölgesi olan üç boyutlu bulutlar. Kapalıyken oyunun kendi bulutları geri gelir.
+option.CLOUD_STYLE=Bulut Tarzı
+option.CLOUD_STYLE.comment=Gerçekçi bulutlar yumuşak ve kenarları yırtıktır. Blok bulutlar oyundaki gibi köşelidir, ışıkları aynıdır.
+value.CLOUD_STYLE.0=Gerçekçi
+value.CLOUD_STYLE.1=3B Blok
+option.CLOUD_STEPS=Bulut Kalitesi
+option.CLOUD_STEPS.comment=Her bulutun içinden alınan örnek sayısı. Yüksek değerler daha çok detay ve daha az kumlanma verir.
+option.CLOUD_COVERAGE=Bulut Miktarı
+option.CLOUD_COVERAGE.comment=Açık havada gökyüzünün ne kadarının bulutlu olacağı.
+option.CLOUD_DENSITY=Bulut Yoğunluğu
+option.CLOUD_DENSITY.comment=Yoğun bulutlar ışığı daha az geçirir ve altları daha koyu olur.
+option.CLOUD_ALTITUDE=Bulut Yüksekliği
+option.CLOUD_ALTITUDE.comment=Bulutların alt yüzünün blok olarak yüksekliği.
+option.CLOUD_THICKNESS=Bulut Kalınlığı
+option.CLOUD_THICKNESS.comment=Alt yüzden tepeye kadar olan mesafe, blok olarak.
+option.CLOUD_SPEED=Bulut Hızı
+option.CLOUD_SPEED.comment=Bulutların ne hızla sürüklendiği ve şekil değiştirdiği.
+value.CLOUD_SPEED.0.00=Durgun
+option.CLOUD_SHADOWS=Bulut Gölgeleri
+option.CLOUD_SHADOWS.comment=Bulutlar altlarındaki araziyi, suyu ve sisi karartır.
+option.CIRRUS_CLOUDS=Sirrus Bulutları
+option.CIRRUS_CLOUDS.comment=Ana bulutların çok üstündeki ince buz bulutları.
+
+screen.NIGHTSKY=Gece Gökyüzü
+screen.NIGHTSKY.comment=Ay, yıldızlar, Samanyolu ve kutup ışıkları.
+
+option.NIGHT_BRIGHTNESS=Gece Parlaklığı
+option.NIGHT_BRIGHTNESS.comment=Ay ışığının ve gece gökyüzünün parlaklığı.
+option.STAR_BRIGHTNESS=Yıldız Parlaklığı
+option.STAR_BRIGHTNESS.comment=Yıldızların parlaklığı.
+value.STAR_BRIGHTNESS.0.00=Kapalı
+option.MILKY_WAY=Samanyolu
+option.MILKY_WAY.comment=Gece gökyüzünü boydan boya geçen yıldız kuşağının parlaklığı.
+value.MILKY_WAY.0.00=Kapalı
+option.MOON_SIZE=Ay Boyutu
+option.MOON_SIZE.comment=Ayın gökyüzündeki boyutu.
+option.BLOOD_MOON=Kanlı Ay
+option.BLOOD_MOON.comment=Ay, bulutlar ve ay ışığı koyu kırmızıya döner.
+value.BLOOD_MOON.0=Kapalı
+value.BLOOD_MOON.1=Yalnızca Dolunayda
+value.BLOOD_MOON.2=Her Gece
+option.SHOOTING_STARS=Kayan Yıldızlar
+option.SHOOTING_STARS.comment=Gece gökyüzünde ara sıra bir yıldız kayar. End boyutunda seyrek ve mor renklidir.
+option.NEPTUNE_PLANET=Gökyüzünde Neptün
+option.NEPTUNE_PLANET.comment=Yıldızlarla birlikte gece göğünden geçen, halkalı ve soluk mavi bir gezegen.
+option.AURORA=Kutup Işıkları
+option.AURORA.comment=Açık gecelerde dalgalanan camgöbeği ve mor ışık perdeleri.
+value.AURORA.0=Kapalı
+value.AURORA.1=Soğuk Biyomlar
+value.AURORA.2=Her Yer
+option.AURORA_BRIGHTNESS=Kutup Işığı Parlaklığı
+option.AURORA_BRIGHTNESS.comment=Kutup ışıklarının parlaklığı.
+
+screen.WEATHER=Hava Durumu
+screen.WEATHER.comment=Su birikintileri, yağmur, sis ve şimşek.
+
+option.RAIN_PUDDLES=Su Birikintileri
+option.RAIN_PUDDLES.comment=Yağmurda düz zeminde su birikir. Taş parlak kalır, toprak ve yün suyu emer.
+value.RAIN_PUDDLES.0.00=Kapalı
+option.RAIN_RIPPLES=Yağmur Halkaları
+option.RAIN_RIPPLES.comment=Damlaların suya ve birikintilere düştüğü yerde oluşan küçük halkalar.
+option.RAIN_FOG=Yağmur Sisi
+option.RAIN_FOG.comment=Yağmur yağarken eklenen sis.
+value.RAIN_FOG.0.00=Kapalı
+option.RAIN_OPACITY=Yağmur Görünürlüğü
+option.RAIN_OPACITY.comment=Yağan yağmurun ve karın ne kadar belirgin olacağı.
+option.POST_RAIN_RAINBOW=Gökkuşağı
+option.POST_RAIN_RAINBOW.comment=Yağmur dinince güneşin karşısında belirir, yerler kurudukça solar.
+option.LIGHTNING_FLASH=Şimşek Parlaması
+option.LIGHTNING_FLASH.comment=Yıldırım düşünce bulutlar ve arazi bir an için aydınlanır. Yanıp sönen ışık sizi rahatsız ediyorsa kapatın!
+value.LIGHTNING_FLASH.0.00=Kapalı
+
+
+#################### Su ####################
+
+screen.WATER=SU VE YANSIMALAR
+screen.WATER.comment=Dalgalar, su rengi, ışık desenleri ve yansımalar.
+
+option.WATER_WAVES=Dalgalar
+option.WATER_WAVES.comment=Denizlerin ve göllerin yüzeyi gerçekten yükselip alçalır.
+option.WAVE_DETAIL=Dalga Detayı
+option.WAVE_DETAIL.comment=Üst üste karıştırılan dalga katmanlarının sayısı.
+option.WAVE_HEIGHT=Dalga Yüksekliği
+option.WAVE_HEIGHT.comment=Dalgaların yüksekliği ve küçük kırışıklıkların gücü.
+option.WAVE_SPEED=Dalga Hızı
+option.WAVE_SPEED.comment=Dalgaların ilerleme hızı.
+option.WATER_TINT=Su Rengi
+option.WATER_TINT.comment=Neptün mavisini biyomun kendi su rengiyle karıştırır.
+value.WATER_TINT.0.00=Neptün Mavisi
+value.WATER_TINT.1.00=Biyom Rengi
+option.WATER_FOG=Su Bulanıklığı
+option.WATER_FOG.comment=Derin suda nesnelerin ne kadar çabuk kaybolduğu.
+option.WATER_REFRACTION=Işık Kırılması
+option.WATER_REFRACTION.comment=Dalgalar yüzeyin altındaki her şeyin görüntüsünü büker.
+value.WATER_REFRACTION.0.00=Kapalı
+option.WATER_CAUSTICS=Su Işığı Desenleri
+option.WATER_CAUSTICS.comment=Deniz tabanında oynaşan ışık desenleri.
+value.WATER_CAUSTICS.0.00=Kapalı
+option.INTERACTIVE_WATER_PHYSICS=Su Fiziği
+option.INTERACTIVE_WATER_PHYSICS.comment=Suya atlayınca, yüzünce ve tekne sürünce su tepki verir. Hızlı, izi eğrilerle çizer. Simülasyon gerçek dalga hesaplar.
+value.INTERACTIVE_WATER_PHYSICS.0=Kapalı
+value.INTERACTIVE_WATER_PHYSICS.1=Hızlı
+value.INTERACTIVE_WATER_PHYSICS.2=Simülasyon
+option.UNDERWATER_DISTORTION=Su Altı Dalgalanması
+option.UNDERWATER_DISTORTION.comment=Su altındayken görüntü hafifçe salınır.
+value.UNDERWATER_DISTORTION.0=Kapalı
+value.UNDERWATER_DISTORTION.1=Hafif
+value.UNDERWATER_DISTORTION.2=Güçlü
+option.GLASS_REFRACTION=Cam Kırılması
+option.GLASS_REFRACTION.comment=Renkli cam ve buz, arkasındaki görüntüyü hafifçe büker.
+option.WATER_LENS_DROPLETS=Ekran Damlaları
+option.WATER_LENS_DROPLETS.comment=Sudan çıkınca üç saniye boyunca ekrandan damlalar süzülür. Şiddetli yağmurda yukarı bakınca da birkaç damla düşer.
+option.WATER_DIVE_SURGE=Dalış Dalgası
+option.WATER_DIVE_SURGE.comment=Suya daldığın anda ekrandan kısa bir dalga geçer.
+option.SSR=Yansımalar
+option.SSR.comment=Su, buz ve cam çevresini yansıtır. Ekranınızda görünmeyen yerler gökyüzüyle doldurulur.
+option.SSR_STEPS=Yansıma Kalitesi
+option.SSR_STEPS.comment=Yansıyan her ışının adım sayısı. Düşük değerler ince nesneleri kaçırabilir.
+option.BLOCK_REFLECTIONS=Blok Yansımaları
+option.BLOCK_REFLECTIONS.comment=Islak zemin, metal ve cilalı taş da çevresini yansıtır.
+
+
+#################### Nether ####################
+
+screen.NETHER=NETHER
+screen.NETHER.comment=Biyom renkleri, sis ve lav.
+
+option.NETHER_PORTAL_STYLE=Portal Tarzı
+option.NETHER_PORTAL_STYLE.comment=Neptün Paralaks çerçevenin içinde derin bir yarık açar. Geliştirilmiş Klasik oyunun dokusunu korur ve parlatır.
+value.NETHER_PORTAL_STYLE.0=Neptün Paralaks
+value.NETHER_PORTAL_STYLE.1=Geliştirilmiş Klasik
+option.NETHER_BIOME_COLORS=Biyom Renkleri
+option.NETHER_BIOME_COLORS.comment=Her Nether biyomunun kendi sisi ve ışığı olur. Kapalıyken bütün Nether, Nether Atıkları gibi kırmızıdır.
+option.NETHER_FOG_DENSITY=Sis Yoğunluğu
+option.NETHER_FOG_DENSITY.comment=Nether'daki sisin yoğunluğu.
+option.NETHER_AMBIENT=Ortam Işığı
+option.NETHER_AMBIENT.comment=Nether'da güneş yoktur. Bu, meşalesiz gördüğünüz ışıktır.
+option.NETHER_LAVA_GLOW=Lav Işıması
+option.NETHER_LAVA_GLOW.comment=Lav denizlerinden yükselen turuncu ışık.
+value.NETHER_LAVA_GLOW.0.00=Kapalı
+option.LAVA_VEINS=Lav Kabuğu
+option.LAVA_VEINS.comment=Lavın üstünde parlayan çatlakları olan koyu bir kabuk sürüklenir. Kapalıyken kaynak paketinizin dokusu görünür.
+option.LAVA_BRIGHTNESS=Lav Parlaklığı
+option.LAVA_BRIGHTNESS.comment=Lavın kendi parlaklığı.
+option.HEAT_SHIMMER=Sıcak Hava Titremesi
+option.HEAT_SHIMMER.comment=Sıcak hava uzaktaki nesneleri titretir.
+value.HEAT_SHIMMER.0.00=Kapalı
+
+
+#################### Son işleme ####################
+
+screen.POST=SON İŞLEME VE RENK
+screen.POST.comment=Pozlama, bloom, kenar yumuşatma ve görüntünün renkleri.
+
+screen.CINEMATIC=Kamera Efektleri
+screen.CINEMATIC.comment=Video ve ekran görüntüleri için alan derinliği, hareket bulanıklığı ve mercek parlaması. Hepsi varsayılan olarak kapalıdır.
+
+option.DOF_MODE=Alan Derinliği
+option.DOF_MODE.comment=Odakta olmayan yerleri kamera gibi bulanıklaştırır. Çok performans harcar.
+value.DOF_MODE.0=Kapalı
+value.DOF_MODE.1=Otomatik Odak
+value.DOF_MODE.2=Elle Odak
+option.DOF_APERTURE=Diyafram
+option.DOF_APERTURE.comment=Yüksek değer daha çok bulanıklaştırır.
+option.DOF_FOCUS_DISTANCE=Odak Mesafesi
+option.DOF_FOCUS_DISTANCE.comment=Net kalan mesafe, blok olarak. Yalnızca elle odakta geçerlidir.
+option.DOF_KEEP_HAND=Net El
+option.DOF_KEEP_HAND.comment=Elinizi ve tuttuğunuz eşyayı bulanıklığın dışında tutar.
+option.MOTION_BLUR=Hareket Bulanıklığı
+option.MOTION_BLUR.comment=Kamera hareket ederken görüntüyü bulanıklaştırır. Eliniz ve havadaki yazılar net kalır.
+value.MOTION_BLUR.0=Kapalı
+value.MOTION_BLUR.1=Hafif
+value.MOTION_BLUR.2=Sinematik
+option.MOTION_BLUR_STRENGTH=Bulanıklık Gücü
+option.MOTION_BLUR_STRENGTH.comment=Hareket bulanıklığının uzunluğu.
+option.ANAMORPHIC_FLARE=Anamorfik Parlama
+option.ANAMORPHIC_FLARE.comment=Güneşin ve kara deliğin içinden geçen uzun, yatay ışık çizgisi.
+value.ANAMORPHIC_FLARE.0=Kapalı
+value.ANAMORPHIC_FLARE.1=Hafif
+value.ANAMORPHIC_FLARE.2=Sinematik
+
+option.COLOR_PROFILE=Renk Profili
+option.COLOR_PROFILE.comment=Bütün görüntünün havası. Kendi renk ayarlarınız bunun üstüne eklenir.
+value.COLOR_PROFILE.0=Neptune İmzası
+value.COLOR_PROFILE.1=Fotogerçekçi
+value.COLOR_PROFILE.2=Canlı Fantezi
+value.COLOR_PROFILE.3=Soğuk Kuzey
+value.COLOR_PROFILE.4=Karanlık
+option.TONEMAP=Ton Eşleme
+option.TONEMAP.comment=AgX parlak ışıkları yumuşak ve doğal tutar. AgX Punchy daha kontrastlı ve renklidir. ACES Filmic film gibi görünür. Khronos Neutral doku renklerine en yakın kalandır.
+value.TONEMAP.0=AgX
+value.TONEMAP.1=AgX Punchy
+value.TONEMAP.2=ACES Filmic
+value.TONEMAP.3=Khronos Neutral
+option.AUTO_EXPOSURE=Otomatik Pozlama
+option.AUTO_EXPOSURE.comment=Görüntü karanlık mağaralara ve aydınlık günlere gözünüz gibi alışır.
+option.EXPOSURE_BIAS=Pozlama
+option.EXPOSURE_BIAS.comment=Bütün görüntüyü karartır veya aydınlatır.
+value.EXPOSURE_BIAS.-2.0=-2.0 EV
+value.EXPOSURE_BIAS.-1.5=-1.5 EV
+value.EXPOSURE_BIAS.-1.0=-1.0 EV
+value.EXPOSURE_BIAS.-0.75=-0.75 EV
+value.EXPOSURE_BIAS.-0.5=-0.5 EV
+value.EXPOSURE_BIAS.-0.25=-0.25 EV
+value.EXPOSURE_BIAS.0.0=0 EV
+value.EXPOSURE_BIAS.0.25=+0.25 EV
+value.EXPOSURE_BIAS.0.5=+0.5 EV
+value.EXPOSURE_BIAS.0.75=+0.75 EV
+value.EXPOSURE_BIAS.1.0=+1.0 EV
+value.EXPOSURE_BIAS.1.5=+1.5 EV
+value.EXPOSURE_BIAS.2.0=+2.0 EV
+option.EXPOSURE_SPEED=Uyum Hızı
+option.EXPOSURE_SPEED.comment=Işık değiştiğinde görüntünün ne kadar çabuk alıştığı.
+option.EXPOSURE_MIN=En Düşük Pozlama
+option.EXPOSURE_MIN.comment=Parlak yerlerin en çok ne kadar karartılabileceği.
+value.EXPOSURE_MIN.-6.0=-6 EV
+value.EXPOSURE_MIN.-5.0=-5 EV
+value.EXPOSURE_MIN.-4.0=-4 EV
+value.EXPOSURE_MIN.-3.0=-3 EV
+value.EXPOSURE_MIN.-2.0=-2 EV
+value.EXPOSURE_MIN.-1.0=-1 EV
+value.EXPOSURE_MIN.0.0=0 EV
+option.EXPOSURE_MAX=En Yüksek Pozlama
+option.EXPOSURE_MAX.comment=Karanlık yerlerin en çok ne kadar aydınlatılabileceği. Mağaralar fazla aydınlıksa düşürün.
+value.EXPOSURE_MAX.1.0=+1 EV
+value.EXPOSURE_MAX.2.0=+2 EV
+value.EXPOSURE_MAX.3.0=+3 EV
+value.EXPOSURE_MAX.4.0=+4 EV
+value.EXPOSURE_MAX.5.0=+5 EV
+value.EXPOSURE_MAX.6.0=+6 EV
+value.EXPOSURE_MAX.8.0=+8 EV
+option.BLOOM=Bloom
+option.BLOOM.comment=Parlak şeylerin çevresindeki yumuşak ışıma.
+option.BLOOM_STRENGTH=Bloom Gücü
+option.BLOOM_STRENGTH.comment=Işımanın parlaklığı.
+option.BLOOM_RADIUS=Bloom Genişliği
+option.BLOOM_RADIUS.comment=Işımanın ne kadar yayılacağı.
+option.TAA=Kenar Yumuşatma (TAA)
+option.TAA.comment=Birkaç kareyi birleştirerek kenarları yumuşatır. Kapalıyken gölgeler, bulutlar ve yansımalar kumlanır!
+option.SHARPENING=Keskinleştirme
+option.SHARPENING.comment=Kenar yumuşatmadan sonra ince doku detaylarını geri getirir.
+value.SHARPENING.0.00=Kapalı
+option.SATURATION=Doygunluk
+option.SATURATION.comment=Bütün renklerin gücü.
+option.VIBRANCE=Canlılık
+option.VIBRANCE.comment=Soluk renkleri güçlendirir, zaten güçlü olanlara dokunmaz.
+option.CONTRAST=Kontrast
+option.CONTRAST.comment=Karanlık ve aydınlık yerler arasındaki fark.
+option.WHITE_BALANCE=Beyaz Dengesi
+option.WHITE_BALANCE.comment=Düşük değerler daha sıcak, yüksek değerler daha soğuktur. 6500K hiçbir şeyi değiştirmez.
+suffix.WHITE_BALANCE=K
+
+
+#################### Malzemeler ####################
+
+screen.MATERIAL=PBR VE MALZEME DETAYI
+screen.MATERIAL.comment=Kaynak paketi malzemeleri, paralaks, parlayan cevherler ve rüzgâr.
+
+option.LABPBR=LabPBR Dokuları
+option.LABPBR.comment=Kaynak paketinizin normal ve specular dokularını kullanır. Yalnızca LabPBR 1.3 paketlerinde fark yaratır.
+option.NORMAL_STRENGTH=Kabartma Gücü
+option.NORMAL_STRENGTH.comment=Bu dokulardaki kabartmanın ne kadar güçlü olacağı.
+option.AUTO_PBR=Otomatik Malzemeler
+option.AUTO_PBR.comment=Metal, cilalı taş, buz ve değerli taşlar PBR kaynak paketi olmadan da parlar.
+option.AUTO_PBR_STRENGTH=Malzeme Gücü
+option.AUTO_PBR_STRENGTH.comment=Otomatik malzemelerin ne kadar parlak olacağı.
+option.AUTO_NORMAL_STRENGTH=Otomatik Kabartma
+option.AUTO_NORMAL_STRENGTH.comment=Normal blok dokularından hesaplanan kabartma. Kaynak paketinizin kendi kabartması varsa kullanılmaz.
+value.AUTO_NORMAL_STRENGTH.0.00=Kapalı
+option.SUBSURFACE=Yapraktan Geçen Işık
+option.SUBSURFACE.comment=Güneş ışığı yaprakların, çimenin, karın ve mumun içinden geçer.
+value.SUBSURFACE.0.00=Kapalı
+option.FAIR_PLAY=Adil Oyun
+option.FAIR_PLAY.comment=Kuralları sıkı PvP sunucuları için. Parlayan cevherleri kapatır, mağara ve geceleri varsayılandan aydınlık yapmaz.
+option.GLOWING_ORES=Parlayan Cevherler
+option.GLOWING_ORES.comment=Cevherler karanlıkta hafifçe parlar. Mağarayı aydınlatmazlar.
+value.GLOWING_ORES.0=Kapalı
+value.GLOWING_ORES.1=Hafif
+value.GLOWING_ORES.2=Parlak
+option.PARALLAX_ICE=Derin Buz
+option.PARALLAX_ICE.comment=Buz, sıkı buz ve mavi buzun içinde üç ayrı derinlikte çatlaklar ve sütlü bulutlar.
+option.CRYSTAL_IRIDESCENCE=Kristal Işıltısı
+option.CRYSTAL_IRIDESCENCE.comment=Ametist, elmas blok, prizmarin ve su köpüğünde hafif gökkuşağı tonu.
+option.SNOW_SPARKLE=Kar Pırıltısı
+option.SNOW_SPARKLE.comment=Güneş veya ay vurunca kar ve buzun üstünde küçük kristaller parıldar.
+value.SNOW_SPARKLE.0.00=Kapalı
+
+screen.PARALLAX=Paralaks
+screen.PARALLAX.comment=Blok dokularında gerçek derinlik. Yükseklik haritası olan bir kaynak paketi gerekir.
+
+option.POM=Paralaks
+option.POM.comment=Düz blok dokularına gerçek derinlik verir. Yükseklik haritası olan bir kaynak paketi gerekir!
+option.POM_STEPS=Paralaks Kalitesi
+option.POM_STEPS.comment=Yüksek değerler yandan bakılan yüzeylerdeki basamakları yok eder.
+option.POM_DEPTH=Paralaks Derinliği
+option.POM_DEPTH.comment=Dokuların derinliği, bir bloğun ne kadarı olduğu.
+option.POM_DISTANCE=Paralaks Mesafesi
+option.POM_DISTANCE.comment=Bu kadar bloktan sonra dokular yeniden düz olur.
+option.POM_SHADOWS=Paralaks Gölgeleri
+option.POM_SHADOWS.comment=Dokunun kabarık yerleri küçük gölgeler düşürür.
+
+screen.OUTLINE=Seçim Çerçevesi
+screen.OUTLINE.comment=Baktığın bloğun çevresindeki çerçeve.
+
+option.OUTLINE_STYLE=Çerçeve Tarzı
+option.OUTLINE_STYLE.comment=Neptün Işıltısı camgöbeğinden mora geçen yumuşak bir çizgidir.
+value.OUTLINE_STYLE.0=Oyunun Kendisi
+value.OUTLINE_STYLE.1=Neptün Işıltısı
+value.OUTLINE_STYLE.2=Gökkuşağı
+value.OUTLINE_STYLE.3=Beyaz
+option.OUTLINE_WIDTH=Çerçeve Kalınlığı
+option.OUTLINE_WIDTH.comment=Çizgilerin kalınlığı. Minecraft 1.17 veya üstü gerekir.
+option.OUTLINE_OPACITY=Çerçeve Opaklığı
+option.OUTLINE_OPACITY.comment=Düşük değerlerde arkadaki blok görünür. Kenar yumuşatma kapalıyken çizgi hep doludur.
+
+screen.WIND=Rüzgâr
+screen.WIND.comment=Rüzgârda nelerin ne kadar sallanacağı.
+
+option.WAVING_PLANTS=Çimen ve Çiçekler
+option.WAVING_PLANTS.comment=Çimen, çiçekler, ekinler ve fidanlar rüzgârda sallanır.
+option.WAVING_LEAVES=Yaprak ve Sarmaşıklar
+option.WAVING_LEAVES.comment=Yapraklar, sarmaşıklar ve sarkan kökler rüzgârda sallanır.
+option.WAVING_WATERPLANTS=Su Altı Bitkileri
+option.WAVING_WATERPLANTS.comment=Su yosunu ve deniz otu akıntıda salınır, nilüfer yaprakları dalgalarla yüzer.
+option.WAVING_LANTERNS=Fenerler ve Zincirler
+option.WAVING_LANTERNS.comment=Asılı fenerler ve zincirleri hafifçe sallanır.
+option.WIND_STRENGTH=Rüzgâr Gücü
+option.WIND_STRENGTH.comment=Bitkilerin ne kadar eğileceği. Yağmur ve fırtına bunu artırır.
+option.WIND_SPEED=Rüzgâr Hızı
+option.WIND_SPEED.comment=Ne kadar hızlı sallanacakları.
+option.INTERACTIVE_FOLIAGE=Etkileşimli Bitkiler
+option.INTERACTIVE_FOLIAGE.comment=Aralarından yürürken çimen, çiçek, ekin, sarmaşık ve su bitkileri yana açılır. Gölgeleri de birlikte eğilir.
+value.INTERACTIVE_FOLIAGE.0=Kapalı
+value.INTERACTIVE_FOLIAGE.1=Hafif
+value.INTERACTIVE_FOLIAGE.2=Gerçekçi
+
+
+#################### Performans ####################
+
+screen.PERFORMANCE=PERFORMANS VE UYUMLULUK
+screen.PERFORMANCE.comment=En çok performans harcayan ayarlar ve mod desteği.
+
+option.DH_SHADOWS=LOD Gölgeleri
+option.DH_SHADOWS.comment=Distant Horizons arazisi de gölge düşürür. Performansı çok etkiler ve yalnızca Iris'te çalışır!
+option.DH_DETAIL=LOD Detayı
+option.DH_DETAIL.comment=Distant Horizons arazisinin düz renklerine ince doku ekler, böylece gerçek yığınlarla kaynaşır.
+option.DEBUG_VIEW=Hata Ayıklama
+option.DEBUG_VIEW.comment=Hata bulmak içindir. Görüntü yerine tek bir bufferı gösterir, oynarken kapalı tut!
+value.DEBUG_VIEW.0=Kapalı
+value.DEBUG_VIEW.1=Albedo
+value.DEBUG_VIEW.2=Normaller
+value.DEBUG_VIEW.3=Pürüz ve Metal
+value.DEBUG_VIEW.4=Derinlik
+value.DEBUG_VIEW.5=Gölge Haritası
+value.DEBUG_VIEW.6=GTAO
+value.DEBUG_VIEW.7=Işık Haritası
+value.DEBUG_VIEW.8=Hacimli Sis
+value.DEBUG_VIEW.9=SSGI

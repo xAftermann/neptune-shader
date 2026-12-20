@@ -1,0 +1,70 @@
+// Neptune Shader
+// woldan wno91x xafterman xaeonn
+// Copyright 2026. All rights reserved.
+
+// Layers of pure light on top of the solid blocks, added to the HDR buffer.
+// One of these is set: BEAM (beacon), GLINT (enchanted items), EYES (spiders, endermen), BOLT (lightning)
+
+#include "/lib/common.glsl"
+#include "/lib/packing.glsl"
+#include "/lib/color.glsl"
+#include "/lib/pbr.glsl"
+#include "/lib/shadows.glsl"
+#include "/lib/lighting.glsl"
+
+#ifdef VERTEX
+
+// Glint and eyes only appear where the depth is exactly the one of the mob below
+invariant gl_Position;
+
+out vec2 uv;
+out vec4 tint;
+flat out float power;
+
+void main() {
+    uv = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
+    tint = gl_Color;
+    vec3 view = (gl_ModelViewMatrix * gl_Vertex).xyz;
+    gl_Position = gl_ProjectionMatrix * vec4(view, 1.0);
+    gl_Position.xy += taaOffset() * gl_Position.w;
+
+#if defined BEAM
+    power = 5.0 * EMISSION_STRENGTH;
+#elif defined EYES
+    power = 5.0 * EMISSION_STRENGTH;
+#elif defined BOLT
+    power = 60.0;
+#else
+    // The shimmer follows the light of the place, it would disappear at noon and blind at night
+    KeyLight key;
+    SkyLight sky;
+    loadLight(key, sky);
+    vec2 light = cleanLight((gl_TextureMatrix[1] * gl_MultiTexCoord1).xy);
+    power = 0.12 + 1.2 * (luminance(sky.average) * skyAccess(light.y) + lampPower * lampFalloff(light.x));
+#endif
+}
+
+#else
+
+uniform sampler2D gtexture;
+
+in vec2 uv;
+in vec4 tint;
+flat in float power;
+
+layout(location = 0) out vec4 outGlow;
+
+void main() {
+#ifdef BOLT
+    vec4 color = vec4(vec3(0.62, 0.70, 1.0), 1.0) * tint;
+#else
+    vec4 color = texture(gtexture, uv) * tint;
+#endif
+    vec3 glow = toLinear(color.rgb) * color.a;
+    if (highest(glow) < 0.0005) {
+        discard;
+    }
+    outGlow = vec4(glow * power, 1.0);
+}
+
+#endif

@@ -1,0 +1,17 @@
+#version 330 compatibility
+// Neptune Shader
+// woldan wno91x xafterman xaeonn
+// Copyright 2026. All rights reserved.
+
+#define END
+#define FRAGMENT
+#define ENTITIES
+#define SEETHROUGH
+
+#if defined IS_IRIS && MC_VERSION >= 11800
+/* DRAWBUFFERS:42 */
+#else
+/* DRAWBUFFERS:0123 */
+#endif
+
+#include "/program/objects.glsl"

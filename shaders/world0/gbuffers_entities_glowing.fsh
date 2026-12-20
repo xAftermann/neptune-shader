@@ -1,0 +1,13 @@
+#version 330 compatibility
+// Neptune Shader
+// woldan wno91x xafterman xaeonn
+// Copyright 2026. All rights reserved.
+
+#define OVERWORLD
+#define FRAGMENT
+#define ENTITIES
+#define SPECTRAL
+
+/* DRAWBUFFERS:0123 */
+
+#include "/program/objects.glsl"

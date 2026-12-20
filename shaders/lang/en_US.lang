@@ -1,0 +1,567 @@
+# Neptune Shader
+# woldan wno91x xafterman xaeonn
+# Copyright 2026. All rights reserved.
+
+
+#################### Profiles ####################
+
+profile.comment=Sets all performance options at once. Also resets puddles, mist, clear water, glowing ores and Fair Play. Colors and the rest of your look stay as they are.
+profile.PVP_ESPORTS=PvP Esports
+profile.PVP_ESPORTS.comment=For tournaments. Clear water, no mist, puddles, blur or glowing ores, and the highest FPS. The night sky and the black hole stay.
+profile.LOW=Low
+profile.LOW.comment=For laptops and integrated graphics.
+profile.MEDIUM=Medium
+profile.MEDIUM.comment=For older graphics cards.
+profile.HIGH=High
+profile.HIGH.comment=The default. Meant for mid range cards at 1080p.
+profile.ULTRA=Ultra
+profile.ULTRA.comment=For strong cards and for screenshots.
+profile.EXTREME=Extreme
+profile.EXTREME.comment=Only for the fastest cards!
+
+option.ABOUT=Neptune Shader
+option.ABOUT.comment=Made by woldan wno91x xafterman xaeonn. All rights reserved.
+value.ABOUT.0=1.0
+value.ABOUT.1=1.0
+
+
+#################### Lighting and shadows ####################
+
+screen.LIGHTING=LIGHTING & SHADOWS
+screen.LIGHTING.comment=Sun, sky, torches, shadows and ambient occlusion.
+
+option.MINIMUM_LIGHT=Minimum Light
+option.MINIMUM_LIGHT.comment=The faint light that is left in caves and dark rooms. When it is off you see nothing without a torch!
+value.MINIMUM_LIGHT.0.00=Off
+option.SUNLIGHT_STRENGTH=Sunlight
+option.SUNLIGHT_STRENGTH.comment=Brightness of direct light from the sun and the moon.
+option.SKYLIGHT_STRENGTH=Sky Light
+option.SKYLIGHT_STRENGTH.comment=Brightness of the soft light that the sky sends into the shade.
+
+screen.SHADOWS=Shadows
+screen.SHADOWS.comment=Resolution, distance and softness of the shadows.
+
+option.shadowMapResolution=Shadow Resolution
+option.shadowMapResolution.comment=Higher values give sharper shadow edges and use more video memory. 8192 is only for very strong cards!
+option.shadowDistance=Shadow Distance
+option.shadowDistance.comment=How far real shadows are drawn. Further away the sky light of the game decides what is dark. A longer distance needs a higher resolution to stay equally sharp.
+value.shadowDistance.64.0=4 Chunks
+value.shadowDistance.80.0=5 Chunks
+value.shadowDistance.96.0=6 Chunks
+value.shadowDistance.128.0=8 Chunks
+value.shadowDistance.160.0=10 Chunks
+value.shadowDistance.192.0=12 Chunks
+value.shadowDistance.256.0=16 Chunks
+value.shadowDistance.320.0=20 Chunks
+value.shadowDistance.384.0=24 Chunks
+value.shadowDistance.512.0=32 Chunks
+option.SHADOW_SAMPLES=Shadow Samples
+option.SHADOW_SAMPLES.comment=Lookups per pixel for soft shadow edges. Low values look grainy when anti-aliasing is off.
+option.SHADOW_SOFTNESS=Shadow Softness
+option.SHADOW_SOFTNESS.comment=Width of the soft edge around shadows.
+option.PCSS=Variable Penumbra
+option.PCSS.comment=A shadow is sharp where it touches its object and gets softer further away, like in real sunlight.
+option.CONTACT_SHADOWS=Contact Shadows
+option.CONTACT_SHADOWS.comment=Fills the small gaps that the shadow map misses. Grass, torches and fences no longer seem to float.
+option.COLORED_SHADOWS=Colored Shadows
+option.COLORED_SHADOWS.comment=Light that falls through stained glass, ice or water takes on its color.
+option.ENTITY_SHADOWS=Entity Shadows
+option.ENTITY_SHADOWS.comment=Real shadows of mobs and players. Fast stops a quarter of the way, good for crowded servers. Needs Iris, OptiFine draws all of them.
+value.ENTITY_SHADOWS.0=Off
+value.ENTITY_SHADOWS.1=Fast
+value.ENTITY_SHADOWS.2=Full
+option.BLOCK_ENTITY_SHADOWS=Block Entity Shadows
+option.BLOCK_ENTITY_SHADOWS.comment=Chests, signs, banners and heads cast shadows. Turn it off in lobbies full of them.
+
+screen.BLOCKLIGHT=Block Light
+screen.BLOCKLIGHT.comment=Torches, lava, held light sources and glowing textures.
+
+option.BLOCKLIGHT_STRENGTH=Block Light
+option.BLOCKLIGHT_STRENGTH.comment=Brightness of torches, lava and all other light sources.
+option.BLOCKLIGHT_KELVIN=Flame Temperature
+option.BLOCKLIGHT_KELVIN.comment=Color of torch and lantern light. Low values are deep orange, high values are close to white.
+suffix.BLOCKLIGHT_KELVIN=K
+option.COLORED_LIGHTS=Colored Lights
+option.COLORED_LIGHTS.comment=Soul fire lights a room cyan, redstone red and amethyst violet. The color is taken from the light sources on your screen.
+option.COLORED_LIGHT_STRENGTH=Light Color Strength
+option.COLORED_LIGHT_STRENGTH.comment=How strong the color of these lights is.
+option.HANDHELD_LIGHT=Handheld Light
+option.HANDHELD_LIGHT.comment=A light source in your hand lights up the area around you. Both hands keep their own color.
+option.HANDHELD_STRENGTH=Handheld Strength
+option.HANDHELD_STRENGTH.comment=Brightness of the light in your hands.
+option.EMISSION_STRENGTH=Glow Strength
+option.EMISSION_STRENGTH.comment=Brightness of glowing textures such as lanterns, ores and eyes. It does not change how far they light up the world.
+option.MODDED_LIGHTS=Modded Light Sources
+option.MODDED_LIGHTS.comment=Light sources from other mods glow as well. Exact with Iris 1.7 and newer, everything else guesses from the light level.
+option.LIGHT_FLICKER=Flame Flicker
+option.LIGHT_FLICKER.comment=Warm light moves a little, like a real fire. It is slow and soft, so it does not tire the eyes.
+value.LIGHT_FLICKER.0=Off
+value.LIGHT_FLICKER.1=Subtle
+value.LIGHT_FLICKER.2=Strong
+option.LIGHT_HALOS=Light Halos
+option.LIGHT_HALOS.comment=A soft glow in the air around lamps at night. Rain and damp biomes make it stronger. Needs Bloom.
+value.LIGHT_HALOS.0.00=Off
+
+screen.OCCLUSION=Ambient Occlusion
+screen.OCCLUSION.comment=Darkening in corners and under objects.
+
+option.GTAO=Screen Space AO
+option.GTAO.comment=Corners, creases and the ground below objects get darker the way they do in real light. When it is off the smooth lighting of the game is used.
+option.GTAO_STEPS=AO Quality
+option.GTAO_STEPS.comment=Steps in every direction. Low values can miss thin objects.
+option.GTAO_RADIUS=AO Radius
+option.GTAO_RADIUS.comment=How many blocks away a wall can still darken something.
+option.GTAO_STRENGTH=AO Strength
+option.GTAO_STRENGTH.comment=How dark the corners get.
+option.SSGI=Bounced Light (SSGI)
+option.SSGI.comment=Light that bounces off a colored block tints the blocks around it. Only things on your screen send light. Costs a lot!
+option.SSGI_STEPS=Bounced Light Quality
+option.SSGI_STEPS.comment=Steps along every ray. Low values miss thin things.
+option.SSGI_STRENGTH=Bounced Light Strength
+option.SSGI_STRENGTH.comment=How strong the colors are that blocks throw at each other.
+
+
+#################### The End ####################
+
+screen.THEEND=THE END (BLACK HOLE & NEBULA)
+screen.THEEND.comment=Black hole, nebula, stars and the light on the islands.
+
+option.BLACK_HOLE=Black Hole
+option.BLACK_HOLE.comment=The black hole with its glowing disk. When it is off only the nebula and the stars remain.
+option.BLACK_HOLE_STEPS=Black Hole Quality
+option.BLACK_HOLE_STEPS.comment=Steps for bending the light around the hole. Higher values give a cleaner ring.
+option.BLACK_HOLE_SIZE=Black Hole Size
+option.BLACK_HOLE_SIZE.comment=How much of the sky it fills.
+option.BLACK_HOLE_TILT=Disk Tilt
+option.BLACK_HOLE_TILT.comment=Angle from which you see the glowing disk. 0 shows it exactly from the side, 90 from above.
+suffix.BLACK_HOLE_TILT=°
+option.BLACK_HOLE_SPEED=Disk Rotation Speed
+option.BLACK_HOLE_SPEED.comment=How fast the gas circles the hole. The inner part is always faster than the edge.
+value.BLACK_HOLE_SPEED.0.00=Frozen
+option.BLACK_HOLE_ELEVATION=Height Above Horizon
+option.BLACK_HOLE_ELEVATION.comment=How high the black hole stands in the sky. The shadows in the End follow it.
+suffix.BLACK_HOLE_ELEVATION=°
+option.DISK_BRIGHTNESS=Disk Brightness
+option.DISK_BRIGHTNESS.comment=Brightness of the hot gas around the hole.
+option.DISK_DOPPLER=Doppler Effect
+option.DISK_DOPPLER.comment=The side of the disk that turns towards you is brighter and whiter.
+value.DISK_DOPPLER.0.00=Off
+option.NEBULA_INTENSITY=Nebula Intensity
+option.NEBULA_INTENSITY.comment=Brightness of the purple and pink clouds of gas in the End sky.
+value.NEBULA_INTENSITY.0.00=Off
+option.NEBULA_DETAIL=Nebula Detail
+option.NEBULA_DETAIL.comment=Higher values add finer threads to the nebula.
+option.END_STAR_BRIGHTNESS=Star Brightness
+option.END_STAR_BRIGHTNESS.comment=Brightness of the stars in the End sky.
+value.END_STAR_BRIGHTNESS.0.00=Off
+option.END_FOG_DENSITY=Fog Density
+option.END_FOG_DENSITY.comment=Thickness of the purple haze between the islands. It never hides the sky.
+value.END_FOG_DENSITY.0.00=Off
+option.END_LIGHT_STRENGTH=Black Hole Light
+option.END_LIGHT_STRENGTH.comment=Brightness of the lavender light that the black hole throws onto the islands.
+option.END_AMBIENT=Ambient Light
+option.END_AMBIENT.comment=Brightness of the violet light in the shadows.
+option.END_RIM_LIGHT=End Rim Lighting
+option.END_RIM_LIGHT.comment=A thin bright line along the edges of things that stand in front of the black hole.
+value.END_RIM_LIGHT.0.00=Off
+option.END_FLASH=End Flashes
+option.END_FLASH.comment=The nebula lights up together with the flashes of the End. Needs Iris and Minecraft 1.21.9 or newer. On OptiFine the light of the black hole pulses during the dragon fight.
+
+
+#################### Overworld sky ####################
+
+screen.SKY=OVERWORLD SKY & CLOUDS
+screen.SKY.comment=Sun path, fog, clouds, night sky and weather.
+
+screen.ATMOSPHERE=Atmosphere
+screen.ATMOSPHERE.comment=Sun path, fog and light shafts.
+
+option.SUN_TILT=Sun Path Angle
+option.SUN_TILT.comment=Tilts the path of the sun and the moon to the side. At 0 they pass straight overhead and walls look flat at noon.
+suffix.SUN_TILT=°
+option.SUN_SIZE=Sun Size
+option.SUN_SIZE.comment=Size of the sun in the sky.
+option.FOG_DENSITY=Fog Density
+option.FOG_DENSITY.comment=Thickness of the haze in the distance.
+value.FOG_DENSITY.0.00=Off
+option.BORDER_FOG=Border Fog
+option.BORDER_FOG.comment=Blends the edge of the loaded world into the sky.
+option.BIOME_FOG=Biome Air
+option.BIOME_FOG.comment=Warm dust over deserts and badlands, damp haze in swamps and jungles, gloom in the deep dark.
+value.BIOME_FOG.0.00=Off
+option.VALLEY_MIST=Valley Mist
+option.VALLEY_MIST.comment=Low mist over valleys, woods and swamps. Strongest at sunrise and almost gone at noon. Never in caves.
+option.MORNING_MIST=Mist Amount
+option.MORNING_MIST.comment=How thick the valley mist is.
+value.MORNING_MIST.0.00=Off
+option.MIST_BASE_HEIGHT=Mist Height
+option.MIST_BASE_HEIGHT.comment=Below this height the mist is thickest, above it it thins out quickly. 63 is the height of the sea.
+option.VOLUMETRIC_LIGHT=Light Shafts
+option.VOLUMETRIC_LIGHT.comment=Visible rays of sunlight in fog, between leaves and under water.
+option.VOLUMETRIC_STEPS=Light Shaft Quality
+option.VOLUMETRIC_STEPS.comment=Samples along every ray. Higher values remove noise.
+option.VOLUMETRIC_STRENGTH=Light Shaft Strength
+option.VOLUMETRIC_STRENGTH.comment=Brightness of the light shafts.
+
+screen.CLOUDS=Clouds
+screen.CLOUDS.comment=Shape, height and quality of the clouds.
+
+option.VOLUMETRIC_CLOUDS=Volumetric Clouds
+option.VOLUMETRIC_CLOUDS.comment=Three dimensional clouds with their own light and shadow. When it is off the clouds of the game come back.
+option.CLOUD_STYLE=Cloud Style
+option.CLOUD_STYLE.comment=Realistic clouds are soft and torn at the edges. Stylized clouds are chunky blocks like in the game, with the same light.
+value.CLOUD_STYLE.0=Realistic
+value.CLOUD_STYLE.1=Stylized 3D
+option.CLOUD_STEPS=Cloud Quality
+option.CLOUD_STEPS.comment=Samples through every cloud. Higher values show more detail and less noise.
+option.CLOUD_COVERAGE=Cloud Coverage
+option.CLOUD_COVERAGE.comment=How much of the sky is covered in clear weather.
+option.CLOUD_DENSITY=Cloud Density
+option.CLOUD_DENSITY.comment=Dense clouds let less light through and are darker below.
+option.CLOUD_ALTITUDE=Cloud Height
+option.CLOUD_ALTITUDE.comment=Height of the underside of the clouds in blocks.
+option.CLOUD_THICKNESS=Cloud Thickness
+option.CLOUD_THICKNESS.comment=Distance from the underside to the top in blocks.
+option.CLOUD_SPEED=Cloud Speed
+option.CLOUD_SPEED.comment=How fast the clouds drift and change their shape.
+value.CLOUD_SPEED.0.00=Frozen
+option.CLOUD_SHADOWS=Cloud Shadows
+option.CLOUD_SHADOWS.comment=Clouds darken the land, the water and the fog below them.
+option.CIRRUS_CLOUDS=Cirrus Clouds
+option.CIRRUS_CLOUDS.comment=Thin streaks of ice far above the main clouds.
+
+screen.NIGHTSKY=Night Sky
+screen.NIGHTSKY.comment=Moon, stars, Milky Way and aurora.
+
+option.NIGHT_BRIGHTNESS=Night Brightness
+option.NIGHT_BRIGHTNESS.comment=Brightness of the moonlight and the night sky.
+option.STAR_BRIGHTNESS=Star Brightness
+option.STAR_BRIGHTNESS.comment=Brightness of the stars.
+value.STAR_BRIGHTNESS.0.00=Off
+option.MILKY_WAY=Milky Way
+option.MILKY_WAY.comment=Brightness of the band of stars across the night sky.
+value.MILKY_WAY.0.00=Off
+option.MOON_SIZE=Moon Size
+option.MOON_SIZE.comment=Size of the moon in the sky.
+option.BLOOD_MOON=Blood Moon
+option.BLOOD_MOON.comment=Moon, clouds and moonlight turn dark red.
+value.BLOOD_MOON.0=Off
+value.BLOOD_MOON.1=Full Moon Only
+value.BLOOD_MOON.2=Every Night
+option.SHOOTING_STARS=Shooting Stars
+option.SHOOTING_STARS.comment=Now and then a star falls across the night sky. In the End they are rare and violet.
+option.NEPTUNE_PLANET=Neptune in the Sky
+option.NEPTUNE_PLANET.comment=A faint blue planet with rings that crosses the night sky together with the stars.
+option.AURORA=Aurora
+option.AURORA.comment=Teal and violet curtains of light on clear nights.
+value.AURORA.0=Off
+value.AURORA.1=Cold Biomes
+value.AURORA.2=Everywhere
+option.AURORA_BRIGHTNESS=Aurora Brightness
+option.AURORA_BRIGHTNESS.comment=Brightness of the aurora.
+
+screen.WEATHER=Weather
+screen.WEATHER.comment=Puddles, rain, fog and lightning.
+
+option.RAIN_PUDDLES=Puddles
+option.RAIN_PUDDLES.comment=Water collects on flat ground when it rains. Stone stays shiny, dirt and wool soak it up.
+value.RAIN_PUDDLES.0.00=Off
+option.RAIN_RIPPLES=Rain Ripples
+option.RAIN_RIPPLES.comment=Small rings where drops hit water and puddles.
+option.RAIN_FOG=Rain Fog
+option.RAIN_FOG.comment=Extra fog while it rains.
+value.RAIN_FOG.0.00=Off
+option.RAIN_OPACITY=Rain Visibility
+option.RAIN_OPACITY.comment=How visible falling rain and snow are.
+option.POST_RAIN_RAINBOW=Rainbow
+option.POST_RAIN_RAINBOW.comment=Appears opposite the sun when the rain stops, and fades while the ground dries.
+option.LIGHTNING_FLASH=Lightning Flash
+option.LIGHTNING_FLASH.comment=Lightning lights up the clouds and the land for a moment. Turn it off if flashing light is a problem for you!
+value.LIGHTNING_FLASH.0.00=Off
+
+
+#################### Water ####################
+
+screen.WATER=WATER & REFLECTIONS
+screen.WATER.comment=Waves, water color, caustics and reflections.
+
+option.WATER_WAVES=Waves
+option.WATER_WAVES.comment=The surface of oceans and lakes really moves up and down.
+option.WAVE_DETAIL=Wave Detail
+option.WAVE_DETAIL.comment=Number of wave layers that are mixed together.
+option.WAVE_HEIGHT=Wave Height
+option.WAVE_HEIGHT.comment=Height of the waves and strength of the small ripples.
+option.WAVE_SPEED=Wave Speed
+option.WAVE_SPEED.comment=How fast the waves travel.
+option.WATER_TINT=Water Color
+option.WATER_TINT.comment=Mixes Neptune blue with the water color of the biome.
+value.WATER_TINT.0.00=Neptune Blue
+value.WATER_TINT.1.00=Biome Color
+option.WATER_FOG=Water Murkiness
+option.WATER_FOG.comment=How quickly things disappear in deep water.
+option.WATER_REFRACTION=Refraction
+option.WATER_REFRACTION.comment=Waves bend the view of everything below the surface.
+value.WATER_REFRACTION.0.00=Off
+option.WATER_CAUSTICS=Caustics
+option.WATER_CAUSTICS.comment=Moving patterns of light on the sea floor.
+value.WATER_CAUSTICS.0.00=Off
+option.INTERACTIVE_WATER_PHYSICS=Water Physics
+option.INTERACTIVE_WATER_PHYSICS.comment=Water reacts when you jump in, swim or drive a boat. Fast draws the wake with curves, Simulation calculates real waves.
+value.INTERACTIVE_WATER_PHYSICS.0=Off
+value.INTERACTIVE_WATER_PHYSICS.1=Fast
+value.INTERACTIVE_WATER_PHYSICS.2=Simulation
+option.UNDERWATER_DISTORTION=Underwater Wobble
+option.UNDERWATER_DISTORTION.comment=The picture sways gently while you are under water.
+value.UNDERWATER_DISTORTION.0=Off
+value.UNDERWATER_DISTORTION.1=Subtle
+value.UNDERWATER_DISTORTION.2=Strong
+option.GLASS_REFRACTION=Glass Refraction
+option.GLASS_REFRACTION.comment=Stained glass and ice bend the view behind them a little.
+option.WATER_LENS_DROPLETS=Lens Droplets
+option.WATER_LENS_DROPLETS.comment=Drops run down the screen for three seconds after you leave the water. A few also land there when you look up into heavy rain.
+option.WATER_DIVE_SURGE=Dive Surge
+option.WATER_DIVE_SURGE.comment=A short wave runs over the screen when you dive in.
+option.SSR=Reflections
+option.SSR.comment=Water, ice and glass mirror the world around them. Parts that are not on your screen are filled in with the sky.
+option.SSR_STEPS=Reflection Quality
+option.SSR_STEPS.comment=Steps along every reflected ray. Low values can miss thin objects.
+option.BLOCK_REFLECTIONS=Block Reflections
+option.BLOCK_REFLECTIONS.comment=Wet ground, metal and polished stone reflect the world too.
+
+
+#################### The Nether ####################
+
+screen.NETHER=THE NETHER
+screen.NETHER.comment=Biome colors, fog and lava.
+
+option.NETHER_PORTAL_STYLE=Portal Style
+option.NETHER_PORTAL_STYLE.comment=Neptune Parallax opens a deep rift inside of the frame. Enhanced Vanilla keeps the texture of the game and lets it glow.
+value.NETHER_PORTAL_STYLE.0=Neptune Parallax
+value.NETHER_PORTAL_STYLE.1=Enhanced Vanilla
+option.NETHER_BIOME_COLORS=Biome Colors
+option.NETHER_BIOME_COLORS.comment=Every Nether biome gets its own fog and light. When it is off the whole Nether is red like the Nether Wastes.
+option.NETHER_FOG_DENSITY=Fog Density
+option.NETHER_FOG_DENSITY.comment=Thickness of the fog in the Nether.
+option.NETHER_AMBIENT=Ambient Light
+option.NETHER_AMBIENT.comment=The Nether has no sun. This is the light you see without a torch.
+option.NETHER_LAVA_GLOW=Lava Glow
+option.NETHER_LAVA_GLOW.comment=Orange light that rises from the lava seas.
+value.NETHER_LAVA_GLOW.0.00=Off
+option.LAVA_VEINS=Lava Crust
+option.LAVA_VEINS.comment=A dark crust with glowing cracks drifts on the lava. When it is off you see the texture of your resource pack.
+option.LAVA_BRIGHTNESS=Lava Brightness
+option.LAVA_BRIGHTNESS.comment=Brightness of the lava itself.
+option.HEAT_SHIMMER=Heat Shimmer
+option.HEAT_SHIMMER.comment=Hot air makes distant things waver.
+value.HEAT_SHIMMER.0.00=Off
+
+
+#################### Post-processing ####################
+
+screen.POST=POST-PROCESSING & COLOR
+screen.POST.comment=Exposure, bloom, anti-aliasing and colors of the picture.
+
+screen.CINEMATIC=Camera Effects
+screen.CINEMATIC.comment=Depth of field, motion blur and lens flare for videos and screenshots. All of them are off by default.
+
+option.DOF_MODE=Depth of Field
+option.DOF_MODE.comment=Blurs what is not in focus, like a camera. Costs a lot of performance.
+value.DOF_MODE.0=Off
+value.DOF_MODE.1=Auto Focus
+value.DOF_MODE.2=Manual Focus
+option.DOF_APERTURE=Aperture
+option.DOF_APERTURE.comment=Higher values blur more.
+option.DOF_FOCUS_DISTANCE=Focus Distance
+option.DOF_FOCUS_DISTANCE.comment=Distance in blocks that stays sharp. Only for manual focus.
+option.DOF_KEEP_HAND=Sharp Hand
+option.DOF_KEEP_HAND.comment=Keeps your hand and the item in it out of the blur.
+option.MOTION_BLUR=Motion Blur
+option.MOTION_BLUR.comment=Blurs the picture while the camera moves. Your hand and floating texts stay sharp.
+value.MOTION_BLUR.0=Off
+value.MOTION_BLUR.1=Subtle
+value.MOTION_BLUR.2=Cinematic
+option.MOTION_BLUR_STRENGTH=Blur Strength
+option.MOTION_BLUR_STRENGTH.comment=Length of the motion blur.
+option.ANAMORPHIC_FLARE=Anamorphic Flare
+option.ANAMORPHIC_FLARE.comment=A long horizontal streak through the sun and the black hole.
+value.ANAMORPHIC_FLARE.0=Off
+value.ANAMORPHIC_FLARE.1=Subtle
+value.ANAMORPHIC_FLARE.2=Cinematic
+
+option.COLOR_PROFILE=Color Profile
+option.COLOR_PROFILE.comment=The mood of the whole picture. Your own color settings are added on top.
+value.COLOR_PROFILE.0=Neptune Signature
+value.COLOR_PROFILE.1=Photorealistic
+value.COLOR_PROFILE.2=Vibrant Fantasy
+value.COLOR_PROFILE.3=Cold Nordic
+value.COLOR_PROFILE.4=Dark & Moody
+option.TONEMAP=Tonemap
+option.TONEMAP.comment=AgX keeps bright lights soft and natural. AgX Punchy has more contrast and color. ACES Filmic looks like a movie. Khronos Neutral stays closest to the texture colors.
+value.TONEMAP.0=AgX
+value.TONEMAP.1=AgX Punchy
+value.TONEMAP.2=ACES Filmic
+value.TONEMAP.3=Khronos Neutral
+option.AUTO_EXPOSURE=Auto Exposure
+option.AUTO_EXPOSURE.comment=The picture adapts to dark caves and bright days like your eyes do.
+option.EXPOSURE_BIAS=Exposure
+option.EXPOSURE_BIAS.comment=Makes the whole picture darker or brighter.
+value.EXPOSURE_BIAS.-2.0=-2.0 EV
+value.EXPOSURE_BIAS.-1.5=-1.5 EV
+value.EXPOSURE_BIAS.-1.0=-1.0 EV
+value.EXPOSURE_BIAS.-0.75=-0.75 EV
+value.EXPOSURE_BIAS.-0.5=-0.5 EV
+value.EXPOSURE_BIAS.-0.25=-0.25 EV
+value.EXPOSURE_BIAS.0.0=0 EV
+value.EXPOSURE_BIAS.0.25=+0.25 EV
+value.EXPOSURE_BIAS.0.5=+0.5 EV
+value.EXPOSURE_BIAS.0.75=+0.75 EV
+value.EXPOSURE_BIAS.1.0=+1.0 EV
+value.EXPOSURE_BIAS.1.5=+1.5 EV
+value.EXPOSURE_BIAS.2.0=+2.0 EV
+option.EXPOSURE_SPEED=Adaptation Speed
+option.EXPOSURE_SPEED.comment=How fast the picture adapts when the light changes.
+option.EXPOSURE_MIN=Lowest Exposure
+option.EXPOSURE_MIN.comment=How far bright places may be darkened.
+value.EXPOSURE_MIN.-6.0=-6 EV
+value.EXPOSURE_MIN.-5.0=-5 EV
+value.EXPOSURE_MIN.-4.0=-4 EV
+value.EXPOSURE_MIN.-3.0=-3 EV
+value.EXPOSURE_MIN.-2.0=-2 EV
+value.EXPOSURE_MIN.-1.0=-1 EV
+value.EXPOSURE_MIN.0.0=0 EV
+option.EXPOSURE_MAX=Highest Exposure
+option.EXPOSURE_MAX.comment=How far dark places may be brightened. Lower it when caves look too bright.
+value.EXPOSURE_MAX.1.0=+1 EV
+value.EXPOSURE_MAX.2.0=+2 EV
+value.EXPOSURE_MAX.3.0=+3 EV
+value.EXPOSURE_MAX.4.0=+4 EV
+value.EXPOSURE_MAX.5.0=+5 EV
+value.EXPOSURE_MAX.6.0=+6 EV
+value.EXPOSURE_MAX.8.0=+8 EV
+option.BLOOM=Bloom
+option.BLOOM.comment=Soft glow around bright things.
+option.BLOOM_STRENGTH=Bloom Strength
+option.BLOOM_STRENGTH.comment=Brightness of the glow.
+option.BLOOM_RADIUS=Bloom Size
+option.BLOOM_RADIUS.comment=How far the glow spreads.
+option.TAA=Anti-Aliasing (TAA)
+option.TAA.comment=Smooths edges by combining several frames. Shadows, clouds and reflections get noisy without it!
+option.SHARPENING=Sharpening
+option.SHARPENING.comment=Brings back fine texture detail after anti-aliasing.
+value.SHARPENING.0.00=Off
+option.SATURATION=Saturation
+option.SATURATION.comment=Strength of all colors.
+option.VIBRANCE=Vibrance
+option.VIBRANCE.comment=Strengthens pale colors and leaves strong ones alone.
+option.CONTRAST=Contrast
+option.CONTRAST.comment=Difference between dark and bright areas.
+option.WHITE_BALANCE=White Balance
+option.WHITE_BALANCE.comment=Lower is warmer, higher is cooler. 6500K changes nothing.
+suffix.WHITE_BALANCE=K
+
+
+#################### Materials ####################
+
+screen.MATERIAL=PBR & MATERIAL DETAIL
+screen.MATERIAL.comment=Resource pack materials, parallax, glowing ores and wind.
+
+option.LABPBR=LabPBR Textures
+option.LABPBR.comment=Uses the normal and specular textures of your resource pack. Only changes something with a LabPBR 1.3 pack.
+option.NORMAL_STRENGTH=Normal Map Strength
+option.NORMAL_STRENGTH.comment=How strong the relief of these textures is.
+option.AUTO_PBR=Automatic Materials
+option.AUTO_PBR.comment=Metal, polished stone, ice and gems shine without a PBR resource pack.
+option.AUTO_PBR_STRENGTH=Material Strength
+option.AUTO_PBR_STRENGTH.comment=How glossy the automatic materials are.
+option.AUTO_NORMAL_STRENGTH=Automatic Relief
+option.AUTO_NORMAL_STRENGTH.comment=Relief that is calculated from the normal block textures. Not used when your resource pack brings its own.
+value.AUTO_NORMAL_STRENGTH.0.00=Off
+option.SUBSURFACE=Light Through Leaves
+option.SUBSURFACE.comment=Sunlight shines through leaves, grass, snow and wax.
+value.SUBSURFACE.0.00=Off
+option.FAIR_PLAY=Fair Play
+option.FAIR_PLAY.comment=For PvP servers with strict rules. Turns glowing ores off and keeps caves and nights as dark as by default.
+option.GLOWING_ORES=Glowing Ores
+option.GLOWING_ORES.comment=Ores glow faintly in the dark. They do not light up the cave.
+value.GLOWING_ORES.0=Off
+value.GLOWING_ORES.1=Subtle
+value.GLOWING_ORES.2=Bright
+option.PARALLAX_ICE=Deep Ice
+option.PARALLAX_ICE.comment=Cracks and milky clouds at three depths inside of ice, packed ice and blue ice.
+option.CRYSTAL_IRIDESCENCE=Crystal Shimmer
+option.CRYSTAL_IRIDESCENCE.comment=A faint rainbow tint on amethyst, diamond blocks, prismarine and water foam.
+option.SNOW_SPARKLE=Snow Sparkle
+option.SNOW_SPARKLE.comment=Tiny ice crystals glint on snow and ice when the sun or the moon shines on them.
+value.SNOW_SPARKLE.0.00=Off
+
+screen.PARALLAX=Parallax
+screen.PARALLAX.comment=Real depth in block textures. Needs a resource pack with height maps.
+
+option.POM=Parallax
+option.POM.comment=Gives flat block textures real depth. Needs a resource pack with height maps!
+option.POM_STEPS=Parallax Quality
+option.POM_STEPS.comment=Higher values remove steps on surfaces that you see from the side.
+option.POM_DEPTH=Parallax Depth
+option.POM_DEPTH.comment=Depth of the textures as a part of one block.
+option.POM_DISTANCE=Parallax Distance
+option.POM_DISTANCE.comment=Textures are flat again beyond this many blocks.
+option.POM_SHADOWS=Parallax Shadows
+option.POM_SHADOWS.comment=Raised parts of a texture cast small shadows.
+
+screen.OUTLINE=Block Outline
+screen.OUTLINE.comment=The frame around the block that you are looking at.
+
+option.OUTLINE_STYLE=Outline Style
+option.OUTLINE_STYLE.comment=Neptune Glow is a soft line that shines from cyan to violet.
+value.OUTLINE_STYLE.0=Vanilla
+value.OUTLINE_STYLE.1=Neptune Glow
+value.OUTLINE_STYLE.2=Rainbow
+value.OUTLINE_STYLE.3=White
+option.OUTLINE_WIDTH=Outline Width
+option.OUTLINE_WIDTH.comment=Width of the lines. Needs Minecraft 1.17 or newer.
+option.OUTLINE_OPACITY=Outline Opacity
+option.OUTLINE_OPACITY.comment=Low values let the block shine through. Without anti-aliasing the line is always solid.
+
+screen.WIND=Wind
+screen.WIND.comment=What moves in the wind and how much.
+
+option.WAVING_PLANTS=Grass and Flowers
+option.WAVING_PLANTS.comment=Grass, flowers, crops and saplings move in the wind.
+option.WAVING_LEAVES=Leaves and Vines
+option.WAVING_LEAVES.comment=Leaves, vines and hanging roots move in the wind.
+option.WAVING_WATERPLANTS=Underwater Plants
+option.WAVING_WATERPLANTS.comment=Kelp and seagrass sway in the current, lily pads float on the waves.
+option.WAVING_LANTERNS=Lanterns and Chains
+option.WAVING_LANTERNS.comment=Hanging lanterns and their chains swing gently.
+option.WIND_STRENGTH=Wind Strength
+option.WIND_STRENGTH.comment=How far plants bend. Rain and thunder make it stronger.
+option.WIND_SPEED=Wind Speed
+option.WIND_SPEED.comment=How fast they move.
+option.INTERACTIVE_FOLIAGE=Interactive Foliage
+option.INTERACTIVE_FOLIAGE.comment=Grass, flowers, crops, vines and underwater plants give way when you walk through them. Their shadows bend with them.
+value.INTERACTIVE_FOLIAGE.0=Off
+value.INTERACTIVE_FOLIAGE.1=Subtle
+value.INTERACTIVE_FOLIAGE.2=Realistic
+
+
+#################### Performance ####################
+
+screen.PERFORMANCE=PERFORMANCE & COMPATIBILITY
+screen.PERFORMANCE.comment=The settings that cost the most, together with mod support.
+
+option.DH_SHADOWS=LOD Shadows
+option.DH_SHADOWS.comment=Terrain from Distant Horizons casts shadows too. Costs a lot and only works on Iris!
+option.DH_DETAIL=LOD Detail
+option.DH_DETAIL.comment=Adds fine grain to the plain colors of Distant Horizons terrain, so it blends in with real chunks.
+option.DEBUG_VIEW=Debug View
+option.DEBUG_VIEW.comment=For finding mistakes. Shows one buffer instead of the picture, so leave it off while you play!
+value.DEBUG_VIEW.0=Off
+value.DEBUG_VIEW.1=Albedo
+value.DEBUG_VIEW.2=Normals
+value.DEBUG_VIEW.3=Roughness & Metal
+value.DEBUG_VIEW.4=Depth
+value.DEBUG_VIEW.5=Shadow Map
+value.DEBUG_VIEW.6=GTAO
+value.DEBUG_VIEW.7=Light Map
+value.DEBUG_VIEW.8=Volumetrics
+value.DEBUG_VIEW.9=SSGI

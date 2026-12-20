@@ -1,0 +1,107 @@
+{
+  "water.light": {
+    "subtitle": "subtitles.neptuneaudio.water.light",
+    "sounds": [
+      {
+        "name": "neptuneaudio:water/light1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/light2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/light3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/light4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "water.medium": {
+    "subtitle": "subtitles.neptuneaudio.water.medium",
+    "sounds": [
+      {
+        "name": "neptuneaudio:water/medium1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/medium2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/medium3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/medium4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "water.heavy": {
+    "subtitle": "subtitles.neptuneaudio.water.heavy",
+    "sounds": [
+      {
+        "name": "neptuneaudio:water/heavy1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/heavy2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/heavy3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/heavy4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "water.splash": {
+    "subtitle": "subtitles.neptuneaudio.water.splash",
+    "sounds": [
+      {
+        "name": "neptuneaudio:water/splash1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/splash2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/splash3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/splash4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "water.bubbles": {
+    "subtitle": "subtitles.neptuneaudio.water.bubbles",
+    "sounds": [
+      {
+        "name": "neptuneaudio:water/bubbles1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/bubbles2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/bubbles3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/bubbles4",
+        "attenuation_distance": 24
+      }
+    ]
+  }
+}

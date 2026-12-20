@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "woldan.neptuneaudio.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ChannelMixin",
+    "ChannelSource",
+    "LibraryMixin",
+    "SoundEngineMixin",
+    "SoundPhysicsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

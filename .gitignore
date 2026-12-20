@@ -1,0 +1,7 @@
+dist/
+build/
+.gradle/
+__pycache__/
+NEPTUNE_STATE.md
+tools/state.py
+docs/modrinth.md
