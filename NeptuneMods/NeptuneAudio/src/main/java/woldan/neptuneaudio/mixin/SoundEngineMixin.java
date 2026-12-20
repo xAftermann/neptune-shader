@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import woldan.neptuneaudio.SoundSwap;
 import woldan.neptuneaudio.WaterAcoustics;
 
 @Mixin(SoundEngine.class)
@@ -25,6 +26,13 @@ abstract class SoundEngineMixin {
 
     @Shadow
     private int tickCount;
+
+    @Inject(method = "play", at = @At("HEAD"), cancellable = true)
+    private void neptune$replace(SoundInstance sound, CallbackInfo ci) {
+        if (SoundSwap.replace(sound)) {
+            ci.cancel();
+        }
+    }
 
     // Before the game fills the channel, so the very first sample is already muffled
     @Inject(method = "play", at = @At(value = "INVOKE", ordinal = 0,

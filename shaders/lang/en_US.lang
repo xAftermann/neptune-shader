@@ -98,6 +98,8 @@ option.LIGHT_FLICKER.comment=Warm light moves a little, like a real fire. It is 
 value.LIGHT_FLICKER.0=Off
 value.LIGHT_FLICKER.1=Subtle
 value.LIGHT_FLICKER.2=Strong
+option.LIVING_FIRE=Living Fire
+option.LIVING_FIRE.comment=Flames of fires and campfires sway and stretch. The core burns white and gold, the edge red.
 option.LIGHT_HALOS=Light Halos
 option.LIGHT_HALOS.comment=A soft glow in the air around lamps at night. Rain and damp biomes make it stronger. Needs Bloom.
 value.LIGHT_HALOS.0.00=Off
@@ -352,7 +354,7 @@ option.LAVA_VEINS.comment=A dark crust with glowing cracks drifts on the lava. W
 option.LAVA_BRIGHTNESS=Lava Brightness
 option.LAVA_BRIGHTNESS.comment=Brightness of the lava itself.
 option.HEAT_SHIMMER=Heat Shimmer
-option.HEAT_SHIMMER.comment=Hot air makes distant things waver.
+option.HEAT_SHIMMER.comment=Hot air above lava and fire makes the things behind it waver.
 value.HEAT_SHIMMER.0.00=Off
 
 

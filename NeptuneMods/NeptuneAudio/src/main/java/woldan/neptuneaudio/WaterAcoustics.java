@@ -40,17 +40,17 @@ public final class WaterAcoustics {
     }
 
     static String describe() {
-        return !Config.acoustics ? "off" : SOUND_PHYSICS ? "through Sound Physics Remastered" : "with the own filter";
+        return !Config.Toggle.ACOUSTICS.on() ? "off" : SOUND_PHYSICS ? "through Sound Physics Remastered" : "with the own filter";
     }
 
     static boolean ownFilter() {
-        return Config.acoustics && !SOUND_PHYSICS;
+        return !SOUND_PHYSICS;
     }
 
     /** Client thread. Works out the mix here and hands it to the sound thread. */
     public static void update(SoundInstance sound, ChannelAccess.ChannelHandle handle, boolean first) {
         Minecraft game = Minecraft.getInstance();
-        if (!Config.acoustics || handle == null || game.level == null || !placed(sound)) {
+        if (handle == null || game.level == null || !placed(sound)) {
             return;
         }
         Camera camera = game.gameRenderer.getMainCamera();
@@ -59,8 +59,13 @@ public final class WaterAcoustics {
         boolean submerged = camera.isInitialized() && camera.getFluidInCamera() == FogType.WATER;
         double distance = Math.sqrt(ear.distanceToSqr(sound.getX(), sound.getY(), sound.getZ()));
         Mix mix = SOUND_PHYSICS ? tune(depth, submerged) : own(depth, submerged, distance);
-        Mix goal = Mix.DRY.toward(mix, Config.strength);
+        Mix goal = Mix.DRY.toward(mix, strength());
         handle.execute(channel -> apply(channel, goal, first));
+    }
+
+    // Off is the same as no water, so the switch works while sounds are playing
+    private static float strength() {
+        return Config.Toggle.ACOUSTICS.on() ? Config.Dial.WATER.get() : 0.0F;
     }
 
     // Menus, music and sounds that stick to the listener have no place in the world

@@ -103,5 +103,382 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "water.plunge": {
+    "subtitle": "subtitles.neptuneaudio.water.plunge",
+    "sounds": [
+      {
+        "name": "neptuneaudio:water/plunge1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "neptuneaudio:water/plunge2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "neptuneaudio:water/plunge3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "water.grain": {
+    "subtitle": "subtitles.neptuneaudio.water.grain",
+    "sounds": [
+      {
+        "name": "neptuneaudio:water/grain1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/grain2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/grain3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "water.bottom": {
+    "subtitle": "subtitles.neptuneaudio.water.bottom",
+    "sounds": [
+      {
+        "name": "neptuneaudio:water/bottom1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:water/bottom2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "water.dive": {
+    "subtitle": "subtitles.neptuneaudio.water.dive",
+    "sounds": [
+      {
+        "name": "neptuneaudio:water/dive1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "neptuneaudio:water/dive2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "neptuneaudio:water/dive3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "water.rush": {
+    "subtitle": "subtitles.neptuneaudio.water.rush",
+    "sounds": [
+      {
+        "name": "neptuneaudio:water/rush1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:water/rush2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sea.open": {
+    "sounds": [
+      {
+        "name": "neptuneaudio:sea/open",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sea.muffled": {
+    "sounds": [
+      {
+        "name": "neptuneaudio:sea/muffled",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sea.storm": {
+    "sounds": [
+      {
+        "name": "neptuneaudio:sea/storm",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sea.deep": {
+    "sounds": [
+      {
+        "name": "neptuneaudio:sea/deep",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "fire.strike": {
+    "subtitle": "subtitles.neptuneaudio.fire.strike",
+    "sounds": [
+      {
+        "name": "neptuneaudio:fire/strike1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:fire/strike2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:fire/strike3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "fire.whoosh": {
+    "subtitle": "subtitles.neptuneaudio.fire.whoosh",
+    "sounds": [
+      {
+        "name": "neptuneaudio:fire/whoosh1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:fire/whoosh2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:fire/whoosh3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "fire.crackle": {
+    "sounds": [
+      {
+        "name": "neptuneaudio:fire/crackle",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "portal.far": {
+    "sounds": [
+      {
+        "name": "neptuneaudio:portal/far",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "portal.near": {
+    "sounds": [
+      {
+        "name": "neptuneaudio:portal/near",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "portal.enter": {
+    "subtitle": "subtitles.neptuneaudio.portal.enter",
+    "sounds": [
+      {
+        "name": "neptuneaudio:portal/enter",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "portal.travel": {
+    "subtitle": "subtitles.neptuneaudio.portal.travel",
+    "sounds": [
+      {
+        "name": "neptuneaudio:portal/travel",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hurt.fire": {
+    "subtitle": "subtitles.neptuneaudio.hurt.fire",
+    "sounds": [
+      {
+        "name": "neptuneaudio:hurt/fire1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/fire2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/fire3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hurt.lava": {
+    "subtitle": "subtitles.neptuneaudio.hurt.lava",
+    "sounds": [
+      {
+        "name": "neptuneaudio:hurt/lava1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/lava2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/lava3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hurt.thorn": {
+    "subtitle": "subtitles.neptuneaudio.hurt.thorn",
+    "sounds": [
+      {
+        "name": "neptuneaudio:hurt/thorn1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/thorn2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/thorn3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hurt.fall": {
+    "subtitle": "subtitles.neptuneaudio.hurt.fall",
+    "sounds": [
+      {
+        "name": "neptuneaudio:hurt/fall1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/fall2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/fall3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hurt.drown": {
+    "subtitle": "subtitles.neptuneaudio.hurt.drown",
+    "sounds": [
+      {
+        "name": "neptuneaudio:hurt/drown1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/drown2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/drown3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hurt.freeze": {
+    "subtitle": "subtitles.neptuneaudio.hurt.freeze",
+    "sounds": [
+      {
+        "name": "neptuneaudio:hurt/freeze1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/freeze2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/freeze3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hurt.arrow": {
+    "subtitle": "subtitles.neptuneaudio.hurt.arrow",
+    "sounds": [
+      {
+        "name": "neptuneaudio:hurt/arrow1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/arrow2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/arrow3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hurt.lightning": {
+    "subtitle": "subtitles.neptuneaudio.hurt.lightning",
+    "sounds": [
+      {
+        "name": "neptuneaudio:hurt/lightning1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/lightning2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hurt.blast": {
+    "subtitle": "subtitles.neptuneaudio.hurt.blast",
+    "sounds": [
+      {
+        "name": "neptuneaudio:hurt/blast1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/blast2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hurt.poison": {
+    "subtitle": "subtitles.neptuneaudio.hurt.poison",
+    "sounds": [
+      {
+        "name": "neptuneaudio:hurt/poison1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/poison2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hurt.wither": {
+    "subtitle": "subtitles.neptuneaudio.hurt.wither",
+    "sounds": [
+      {
+        "name": "neptuneaudio:hurt/wither1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/wither2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hurt.magic": {
+    "subtitle": "subtitles.neptuneaudio.hurt.magic",
+    "sounds": [
+      {
+        "name": "neptuneaudio:hurt/magic1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:hurt/magic2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "fire.roar": {
+    "sounds": [
+      {
+        "name": "neptuneaudio:fire/roar",
+        "attenuation_distance": 7
+      }
+    ]
   }
 }

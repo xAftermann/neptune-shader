@@ -98,6 +98,8 @@ option.LIGHT_FLICKER.comment=Sıcak ışıklar gerçek ateş gibi hafifçe oynar
 value.LIGHT_FLICKER.0=Kapalı
 value.LIGHT_FLICKER.1=Hafif
 value.LIGHT_FLICKER.2=Güçlü
+option.LIVING_FIRE=Canlı Ateş
+option.LIVING_FIRE.comment=Ateş ve kamp ateşinin alevleri salınır ve uzar. Ortası beyaz-altın, kenarı kırmızı yanar.
 option.LIGHT_HALOS=Işık Haleleri
 option.LIGHT_HALOS.comment=Gece lambaların çevresindeki havada yumuşak bir parıltı. Yağmurda ve nemli biyomlarda güçlenir. Bloom açık olmalı.
 value.LIGHT_HALOS.0.00=Kapalı
@@ -352,7 +354,7 @@ option.LAVA_VEINS.comment=Lavın üstünde parlayan çatlakları olan koyu bir k
 option.LAVA_BRIGHTNESS=Lav Parlaklığı
 option.LAVA_BRIGHTNESS.comment=Lavın kendi parlaklığı.
 option.HEAT_SHIMMER=Sıcak Hava Titremesi
-option.HEAT_SHIMMER.comment=Sıcak hava uzaktaki nesneleri titretir.
+option.HEAT_SHIMMER.comment=Lav ve ateşin üstündeki sıcak hava arkasındaki nesneleri titretir.
 value.HEAT_SHIMMER.0.00=Kapalı
 
 

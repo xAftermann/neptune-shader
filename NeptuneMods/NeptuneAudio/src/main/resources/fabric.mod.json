@@ -3,7 +3,7 @@
   "id": "neptuneaudio",
   "version": "${version}",
   "name": "NeptuneAudio",
-  "description": "Water impact sounds and underwater acoustics for Neptune Shader. Client only, sends nothing to servers.",
+  "description": "Water, sea, fire, portal and damage sounds, underwater acoustics and footprints for Neptune Shader. Client only, sends nothing to servers.",
   "authors": ["woldan", "wno91x", "xafterman", "xaeonn"],
   "license": "All-Rights-Reserved",
   "environment": "client",

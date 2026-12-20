@@ -14,6 +14,7 @@
 #include "/lib/netheratmosphere.glsl"
 #include "/lib/water.glsl"
 #include "/lib/materials.glsl"
+#include "/lib/flame.glsl"
 
 #ifdef VERTEX
 
@@ -52,6 +53,7 @@ void main() {
     material = materialOf(block);
     // Clear glass and modded blocks of the translucent group can end up here as well
     material = material >= WATER ? SOLID : material;
+    material = isFlame(block, flatNormal) ? FLAME : material;
     finish = finishOf(block);
     glowing = glowRule(block);
     lamp = lampHue(block);
@@ -144,7 +146,7 @@ void main() {
 #ifdef LABPBR
 #ifdef MC_NORMAL_MAP
     float near = linearStep(1.0, 0.7, away / float(POM_DISTANCE));
-    if (near > 0.0 && material != PLANT && material != LEAVES && material != LAVA) {
+    if (near > 0.0 && material != PLANT && material != LEAVES && material != LAVA && material != FLAME) {
         vec2 scale = uvPerBlock(dFdx(scene), dFdy(scene), dFdx(uv), dFdy(uv), frame);
         float noise = blueNoise(ivec2(gl_FragCoord.xy), ditherFrame);
         vec3 found = parallax(normals, uv, tile, scale, -v * frame, uvX, uvY, near, noise);
@@ -158,6 +160,12 @@ void main() {
     }
 #endif
 #endif
+#endif
+
+#ifdef LIVING_FIRE
+    if (material == FLAME) {
+        spot = flameSpot(spot, tile, scene + cameraPosition);
+    }
 #endif
 
     vec4 color = textureGrad(gtexture, spot, uvX, uvY);
@@ -217,6 +225,11 @@ void main() {
         data.a = 0.16;
     }
 
+#ifdef LIVING_FIRE
+    if (material == FLAME) {
+        data.a = flameColor(color.rgb, spot, tile, lamp);
+    }
+#endif
 #ifdef PARALLAX_ICE
     if (magic == 3) {
         iceDepth(color.rgb, scene + cameraPosition, face, v, pixelWidth(away, dot(face, v)));
@@ -235,7 +248,7 @@ void main() {
         // Crossed planes have no useful side, light them like the ground they stand on
         code = 6;
         normal = normalize(vec3(0.0, 1.0, 0.0) + 0.25 * face);
-    } else {
+    } else if (material != FLAME) {
         vec4 bent = vec4(0.0, 0.0, 1.0, 1.0);
 #ifdef LABPBR
 #ifdef MC_NORMAL_MAP

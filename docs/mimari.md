@@ -52,6 +52,7 @@ NeptuneShader/
     │   ├── ambientocclusion.glsl (5)   reflections.glsl (5)       tonemapping.glsl (5)
     │   ├── bouncedlight.glsl (ek)      waterline.glsl (ek)        debugview.glsl (ek)       lens.glsl (ek)
     │   └── wake.glsl (ek)               crystal.glsl (ek)          cinema.glsl (ek)         foliage.glsl (ek)
+    │       flame.glsl (ek)
     ├── program/                        her programın gövdesi, VERTEX ve FRAGMENT bölümleriyle
     │   ├── shadow.glsl (4)             basic.glsl (4)             sky.glsl (4)
     │   ├── clouds.glsl (4)             terrain.glsl (4)           damagedblock.glsl (4)
@@ -178,7 +179,7 @@ const vec4 colortex4ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
 | 6 | lav | 22 | karartılmış cam |
 | 7 | ışıklandırılmaz, rengi colortex0'dan | 23 | diğer yarı saydam |
 | 8 | parlayan blok | 24 | LOD arazisi |
-| | | 25 | yazı (isim, hologram) |
+| 9 | alev (ateş ve kamp ateşi, `LIVING_FIRE`) | 25 | yazı (isim, hologram) |
 
 Yüz (3 bit): 0-5 eksen yönleri, 6 bitki (yukarı), 7 gölgelendirme normalini kullan.
 
@@ -225,8 +226,8 @@ Opak programların hepsi `DRAWBUFFERS:0123` yazar. Işıma olmasa bile colortex0
 | 120-123 | dikey zincir, asılı fener, asılı ruh feneri, asılı bakır fener |
 | 130-132 | parlayan böğürtlen, açık göz çiçeği, ateş böceği çalısı |
 | 200-207 | su, boyalı cam, karartılmış cam, buz, balçık, bal, Nether portalı, saydam cam |
-| 300-306 | alev: meşale, fener, ateş, mum, fırın, kabak feneri, blaze eşyaları |
-| 310-312 | ruh ateşi: meşale, fener, ateş |
+| 300-307 | alev: meşale, fener, ateş, mum, fırın, kabak feneri, blaze eşyaları, kamp ateşi |
+| 310-313 | ruh ateşi: meşale, fener, ateş, kamp ateşi |
 | 320-321 | bakır alevi: meşale, fener |
 | 330-337 | altın: ışık taşı, mantarışığı, redstone lambası, bakır ampuller (333-336), ışık taşı tozu |
 | 340-345 | su mavisi: deniz feneri, conduit, beacon, deniz turşusu, parlayan liken, parlayan eşyalar |
@@ -285,6 +286,7 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define EMISSION_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 2.00 3.00]
 #define MODDED_LIGHTS
 #define LIGHT_FLICKER 1 // [0 1 2]
+#define LIVING_FIRE
 #define LIGHT_HALOS 1.00 // [0.00 0.25 0.50 0.75 1.00 1.50 2.00]
 
 // Ambient occlusion
@@ -546,7 +548,7 @@ Gölge geçişi `distortShadow(sceneToShadow(scene))` yazar, okuyan fonksiyonlar
 - Nether'da `lavaGlow(world, normal)`, gökyüzü ışığının ortalamasına eklenir.
 - `renderFog` yarım çözünürlükte composite içinde, `applyFog` tam çözünürlükte composite1 içinde çalışır. Su altında renkli emilimi `applyFog` yapar, sis bufferı tek geçirgenlik taşır.
 - `borderFog(scene)` deferred1 içinde opak pikselleri `renderSky` rengine karıştırır.
-- `heatShimmer`, composite1 içinde ekran konumuna eklenir. Kayan nokta daha yakın bir bloğa düşerse eski konum kalır.
+- `heatShimmer`, composite1 içinde ekran konumuna eklenir. Kayan nokta daha yakın bir bloğa düşerse eski konum kalır. Kaynağı `LAVA` ve `FLAME` malzemeleridir, ateş daha zayıf ve daha kısa etki eder.
 
 ### Ek özelliklerin kuralları
 
@@ -621,6 +623,13 @@ Gölge geçişi `distortShadow(sceneToShadow(scene))` yazar, okuyan fonksiyonlar
 - Lamba haleleri bloomun dördüncü seviyesinden gelir, yeni geçiş yoktur. Yazı pikselleri atlanır.
 - `cameraPicture` alan derinliğini ve hareket bulanıklığını tek döngüde, composite14 içinde toplar. Uzaklığı colortex5 alfa kanalından okur, (0,0) pikseli pozlama olduğu için atlanır. El ve yazılar bulanmaz.
 - `COLOR_PROFILE 0` görüntüye dokunmaz. `PVP_ESPORTS` değiştirdiği görünüm ayarlarını diğer profillere de yazdırır, profil değişince sis, birikinti, hale ve cevher ayarları varsayılana döner.
+
+### Canlı ateş (Ek 6)
+
+- `flame.glsl`, `LIVING_FIRE` açıkken 302, 307, 312 ve 313 numaralarını işler. Kamp ateşinde yalnızca çapraz duran alev düzlemleri alevdir (`isFlame`), odunlar değil.
+- Köşeler `flameOffset` ile oynar, sonuç yalnızca dünya konumuna bağlıdır, komşu düzlemler ayrılmaz. `plantOffset` çağırır, terrain ve shadow aynı sonucu alır.
+- Parça gölgelendiricide `flameSpot` dokuyu kendi karesi içinde büker, `flameColor` rengi ısıdan kurar ve ışımayı döndürür.
+- Dalgalar bir saatte tam sayıda tur atar, `frameTimeCounter` sıfırlanınca sıçrama olmaz.
 
 ### Oyuncudan eğilen bitkiler (Ek 5)
 

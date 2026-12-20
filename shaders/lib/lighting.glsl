@@ -118,9 +118,10 @@ vec3 flameHue(float scale) {
 vec3 lampHue(int id) {
     switch (id) {
         case 121: case 301: return flameHue(1.06);                                // lantern
-        case 302: case 304: case 306: return flameHue(0.92);                      // fire, furnace, blaze rod
+        case 302: case 304: case 306: case 307: return flameHue(0.92);            // fire, furnace, blaze rod, campfire
         case 303: return flameHue(0.83);                                          // candle
-        case 122: case 310: case 311: case 312: return vec3(0.08, 0.72, 1.00);    // soul fire
+        case 122: case 310: case 311:
+        case 312: case 313: return vec3(0.08, 0.72, 1.00);                        // soul fire
         case 123: case 320: case 321: return vec3(0.25, 1.00, 0.34);              // copper fire
         case 330: case 337: return vec3(1.00, 0.56, 0.17);                        // glowstone
         case 331: return vec3(1.00, 0.44, 0.13);                                  // shroomlight
@@ -185,7 +186,7 @@ float flameFlicker(vec3 world, vec3 hue) {
     if (warm <= 0.0) {
         return 1.0;
     }
-    const float power = LIGHT_FLICKER == 2 ? 0.110 : 0.045;
+    const float power = LIGHT_FLICKER == 2 ? 0.135 : 0.070;
     float place = dot(sin(world * vec3(0.23, 0.31, 0.19)), vec3(2.2));
     float wave = 0.50 * sin(frameTimeCounter * flickerSpeed(4.3) + place);
     wave += 0.30 * sin(frameTimeCounter * flickerSpeed(9.1) - 1.7 * place);

@@ -16,6 +16,7 @@
 #ifdef VERTEX
 
 #include "/lib/waving.glsl"
+#include "/lib/flame.glsl"
 #include "/lib/foliage.glsl"
 
 in vec2 mc_Entity;

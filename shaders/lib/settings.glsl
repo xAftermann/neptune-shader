@@ -33,6 +33,7 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define EMISSION_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 2.00 3.00]
 #define MODDED_LIGHTS
 #define LIGHT_FLICKER 1 // [0 1 2]
+#define LIVING_FIRE
 #define LIGHT_HALOS 1.00 // [0.00 0.25 0.50 0.75 1.00 1.50 2.00]
 
 // Ambient occlusion

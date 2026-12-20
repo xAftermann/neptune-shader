@@ -69,7 +69,7 @@ vec3 lavaSurface(vec3 world, vec3 normal, vec3 color, float wide) {
 #endif
 }
 
-// Hot air above lava bends the light. The result is an offset for the screen position uv.
+// Hot air above lava and fire bends the light. The result is an offset for the screen position uv.
 // direction keeps the pattern in place while the camera turns, away is the distance of the pixel.
 vec2 heatShimmer(vec2 uv, vec3 direction, float away) {
     if (HEAT_SHIMMER <= 0.0 || isEyeInWater != 0) {
@@ -79,7 +79,7 @@ vec2 heatShimmer(vec2 uv, vec3 direction, float away) {
 #ifdef NETHER
     hot = 0.22 * smoothstep(40.0, 160.0, away);
 #endif
-    // Is there lava a few blocks below this line of sight?
+    // Is there lava or a flame a few blocks below this line of sight?
     float below = 0.012;
     for (int i = 0; i < 5; i++) {
         vec2 spot = uv - vec2(0.0, below);
@@ -88,10 +88,12 @@ vec2 heatShimmer(vec2 uv, vec3 direction, float away) {
         }
         ivec2 pixel = ivec2(spot * viewSize);
         int code = int(unpackBytes(texelFetch(colortex2, pixel, 0).a).x * 255.0 + 0.5);
-        if (code >> 3 == LAVA) {
+        bool flame = code >> 3 == FLAME;
+        if (code >> 3 == LAVA || flame) {
             float lava = linearDepth(texelFetch(depthtex1, pixel, 0).r);
             float height = below * 2.0 * lava / gbufferProjection[1].y;
-            hot = max(hot, exp(-0.8 * height) * linearStep(0.5, 12.0, away - lava));
+            float power = flame ? 0.55 * exp(-1.1 * height) : exp(-0.8 * height);
+            hot = max(hot, power * linearStep(0.5, flame ? 6.0 : 12.0, away - lava));
         }
         below *= 1.9;
     }

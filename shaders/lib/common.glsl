@@ -141,6 +141,7 @@ const int HAND = 5;
 const int LAVA = 6;
 const int UNLIT = 7;
 const int GLOWING = 8;
+const int FLAME = 9;
 const int WATER = 16;
 const int STAINED_GLASS = 17;
 const int ICE = 18;

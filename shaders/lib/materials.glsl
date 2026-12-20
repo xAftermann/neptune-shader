@@ -49,6 +49,14 @@ const float oreGlow = float(GLOWING_ORES);
 
 vec4 glowRule(int id) {
     switch (id) {
+#ifdef LIVING_FIRE
+        // Only the embers between the logs, the flames get their glow from flame.glsl
+        case 307: return vec4(0.90, 0.50, 0.80, BY_COLOR);
+        case 313: return vec4(0.90, 0.25, 0.60, BY_COLD);
+#else
+        case 307: return vec4(1.00, 0.60, 0.85, BY_PEAK);                         // campfire
+        case 313: return vec4(1.00, 0.55, 0.85, BY_LIGHT);                        // soul campfire
+#endif
         case 300: case 302: return vec4(1.00, 0.60, 0.85, BY_PEAK);               // torch, fire
         case 121: case 301: return vec4(0.90, 0.50, 0.80, BY_PEAK);               // lantern
         case 303: return vec4(0.22, 0.20, 1.00, BY_LIGHT);                        // candle

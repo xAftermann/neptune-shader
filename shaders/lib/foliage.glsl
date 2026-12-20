@@ -3,7 +3,7 @@
 // Copyright 2026. All rights reserved.
 
 // Plants give way to the player. Only for vertex shaders, the shadow pass uses the same code.
-// Needs common, noise, water and waving.
+// Needs common, noise, water, waving and flame.
 
 #if INTERACTIVE_FOLIAGE > 0
 
@@ -88,8 +88,11 @@ vec4 brushPlant(int id, vec3 scene, vec3 middle, bool upper, vec3 face) {
 
 #endif
 
-// Wind and player together, a plant that is held swings less
+// Wind and player together, a plant that is held swings less. Flames have their own way.
 vec3 plantOffset(int id, vec3 scene, vec3 middle, bool upper, float level, vec3 face) {
+    if (isFlame(id, face)) {
+        return flameOffset(scene + cameraPosition, middle, upper);
+    }
     vec3 offset = windOffset(id, scene + cameraPosition, middle, upper, level);
 #if INTERACTIVE_FOLIAGE > 0
     vec4 brush = brushPlant(id, scene, middle, upper, face);
