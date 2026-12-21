@@ -23,7 +23,7 @@ Tested on Minecraft 1.21.1 with Iris and an AMD RX 9070. NVIDIA and Intel are no
 
 ## NeptuneAudio
 
-The optional Fabric mod for this pack has its own repository: **[xAftermann/neptune-audio](https://github.com/xAftermann/neptune-audio)**
+The optional sound mod for this pack (Fabric, Forge and NeoForge, Minecraft 1.14 to 26.4.1) has its own repository: **[xAftermann/neptune-audio](https://github.com/xAftermann/neptune-audio)**
 
 It adds water, sea, fire, portal and damage sounds and footprints. Shader and mod work without each other.
 
