@@ -15,6 +15,7 @@ flat out vec4 overcast;
 flat out vec3 cloudSun;
 flat out vec3 cloudSky;
 flat out vec4 skyFlash;
+flat out float flashHard;
 #else
 flat in vec3 sunVector;   // scene space, the moon stands on the opposite side
 flat in vec4 skyState;    // visibility of the stars, strength of the aurora, light of the moon, turn of the stars
@@ -22,10 +23,31 @@ flat in vec4 overcast;    // light of the rain clouds, how much of the sky they 
 flat in vec3 cloudSun;    // light of the sun or the moon at the height of the clouds
 flat in vec3 cloudSky;    // light from everywhere else that reaches them
 flat in vec4 skyFlash;    // direction and strength of a lightning
+flat in float flashHard;  // 1 for a bolt that lights the land, 0 for a flash that stays inside of the clouds
 #endif
 
-// Light above the air, in the units of lighting.glsl
+// Solar eclipse: 0 on a normal day, 1 while the moon covers the whole sun. It follows the height of the sun,
+// so the moon comes in during the morning, covers the sun around noon and leaves in the afternoon.
+float eclipseCover() {
+#if SOLAR_ECLIPSE == 0
+    return 0.0;
+#else
+#if SOLAR_ECLIPSE == 1
+    // The new moon of every fourth moon cycle, one day out of 32
+    if (worldDay % 32 != 28) {
+        return 0.0;
+    }
+#endif
+    return smoothstep(0.62, 0.93, sunVector.y / cos(radians(sunPathRotation)));
+#endif
+}
+
+// Light above the air, in the units of lighting.glsl. A total eclipse leaves a dim twilight.
+#if SOLAR_ECLIPSE == 0
 const float sunPower = 8.5;
+#else
+#define sunPower (8.5 * (1.0 - 0.985 * eclipseCover()))
+#endif
 #if BLOOD_MOON == 0
 const vec3 moonTint = vec3(0.74, 0.88, 1.08);
 const vec3 moonFace = vec3(1.0);
@@ -159,20 +181,44 @@ vec3 airLight(vec3 direction, int steps) {
 
 //////////////////// Sun and moon ////////////////////
 
+// North pole of the sky, sun and moon turn around it
+const vec3 skyPole = vec3(0.0, -sin(radians(sunPathRotation)), -cos(radians(sunPathRotation)));
+
 vec3 sunDisk(vec3 direction, float pixelAngle) {
     float away = length(direction - sunVector) / keySize;
     float edge = 0.5 * pixelAngle / keySize;
+    vec3 light = vec3(0.0);
+    float open = 1.0;
+#if SOLAR_ECLIPSE > 0
+    float cover = eclipseCover();
+    if (cover > 0.0) {
+        // The moon comes in from the west and is a little larger than the sun
+        vec3 side = normalize(cross(skyPole, sunVector));
+        vec3 moon = normalize(sunVector + side * (2.15 * keySize * (1.0 - cover)));
+        float hidden = length(direction - moon) / (1.03 * keySize);
+        open = linearStep(1.0 - edge, 1.0 + edge, hidden);
+        // The thin outer air of the sun only shows while all of it is covered, with streamers along its field
+        float total = smoothstep(0.90, 1.0, cover);
+        if (total > 0.0 && hidden > 1.0) {
+            vec3 offset = direction - sunVector;
+            float angle = atan(dot(offset, side), dot(offset, skyPole));
+            float rays = 0.55 + 0.45 * valueNoise(vec2(angle * 5.0, 2.7)) * valueNoise(vec2(angle * 13.0, 8.1));
+            light += vec3(0.84, 0.91, 1.0) * (9.0 * total * rays * exp(-1.7 * max(away - 1.0, 0.0)));
+        }
+        // Diamond ring: the last bead of the sun right before and right after the full cover
+        vec3 bead = normalize(sunVector - side * keySize);
+        float ring = smoothstep(0.80, 0.93, cover) - smoothstep(0.96, 1.0, cover);
+        light += vec3(1.0, 0.97, 0.92) * (260.0 * ring * exp(-7.0 * length(direction - bead) / keySize));
+    }
+#endif
     if (away > 1.0 + edge) {
-        return vec3(0.0);
+        return light;
     }
     // The rim shows higher and cooler gas, it is darker and a little more orange
     float depth = sqrt(max(1.0 - away * away, 0.003));
     vec3 rim = exp2(log2(depth) * vec3(0.40, 0.54, 0.74));
-    return rim * (400.0 * linearStep(1.0 + edge, 1.0 - edge, away));
+    return light + rim * (400.0 * linearStep(1.0 + edge, 1.0 - edge, away) * open);
 }
-
-// North pole of the sky, sun and moon turn around it
-const vec3 skyPole = vec3(0.0, -sin(radians(sunPathRotation)), -cos(radians(sunPathRotation)));
 
 // Light in rgb, cover in alpha. The dark side is still a solid ball in front of the stars.
 vec4 moonDisk(vec3 direction, float pixelAngle) {
@@ -394,6 +440,10 @@ vec3 renderSky(vec3 direction, vec4 clouds, vec2 noise) {
 #else
     float pixelAngle = 2.0 / (gbufferProjection[1].y * viewHeight);
     vec3 sky = airLight(direction, 9);
+#if SOLAR_ECLIPSE > 0
+    // Outside of the shadow of the moon the sun still shines, that ring glows orange all around the horizon
+    sky += vec3(1.0, 0.42, 0.16) * (0.035 * eclipseCover() * exp(-8.0 * max(direction.y, 0.0)));
+#endif
     float low = 1.0 - saturate(direction.y);
     sky += nightHue * ((0.6 + 0.9 * low * low) * nightLight);
 
@@ -447,6 +497,22 @@ vec3 renderSky(vec3 direction, vec4 clouds, vec2 noise) {
 KeyLight keyResult;
 SkyLight skyResult;
 
+// Flashes inside of the clouds while it thunders, also when no bolt reaches the ground. The time is cut into slots,
+// each slot may hold one flash with two or three flickers that die away.
+vec4 sheetLightning(float storm) {
+    const float slotLength = 1.7;
+    float slot = floor(frameTimeCounter / slotLength);
+    vec4 dice = fract(sin(vec4(slot * 12.9898, slot * 78.233, slot * 37.719, slot * 4.581) + vec4(1.3, 2.9, 5.1, 7.7)) * 43758.5453);
+    float t = frameTimeCounter - slot * slotLength - 0.9 * dice.y;
+    if (dice.x > 0.06 + 0.34 * storm || t < 0.0) {
+        return vec4(0.0, 1.0, 0.0, 0.0);
+    }
+    float flicker = exp(-7.0 * t) + 0.6 * step(0.12, t) * exp(-9.0 * (t - 0.12)) + 0.35 * step(0.31, t) * exp(-10.0 * (t - 0.31));
+    float turn = TAU * dice.z;
+    vec3 toward = normalize(vec3(cos(turn), 0.22 + 0.4 * dice.w, sin(turn)));
+    return vec4(toward, 0.55 * LIGHTNING_FLASH * storm * flicker);
+}
+
 void prepareSky() {
     sunVector = sceneDirection(sunPosition);
     vec3 key = sceneDirection(shadowLightPosition);
@@ -461,6 +527,7 @@ void prepareSky() {
     cloudSun = vec3(0.0);
     cloudSky = vec3(0.0);
     skyFlash = vec4(0.0, 1.0, 0.0, 0.0);
+    flashHard = 1.0;
 
     // A new moon gives a quarter of the light of a full one
     float lit = 0.5 + 0.5 * cos(float(moonPhase) * 0.25 * PI);
@@ -479,6 +546,9 @@ void prepareSky() {
     keyResult = KeyLight(key, direct * (SUNLIGHT_STRENGTH * (1.0 - 0.9 * rainStrength)));
 #else
     skyState.x = smoothstep(-0.02, -0.17, sunVector.y);
+#if SOLAR_ECLIPSE > 0
+    skyState.x = max(skyState.x, 0.8 * smoothstep(0.85, 1.0, eclipseCover()));
+#endif
     skyState.w = TAU * float(worldDay % 64) / 64.0;
 #if AURORA == 2
     skyState.y = AURORA_BRIGHTNESS * smoothstep(-0.10, -0.24, sunVector.y);
@@ -526,12 +596,15 @@ void prepareSky() {
     if (lightningBoltPosition.w > 0.5) {
         vec3 bolt = lightningBoltPosition.xyz + vec3(0.0, 90.0, 0.0);
         skyFlash = vec4(normalize(bolt), LIGHTNING_FLASH * exp(-length(bolt) * 0.0016));
+    } else if (storm > 0.0) {
+        skyFlash = sheetLightning(storm);
+        flashHard = 0.0;
     }
 #else
     // The game paints its black night sky bright for a moment
     skyFlash.w = LIGHTNING_FLASH * saturate(luminance(skyColor) * 2.6) * rainStrength * linearStep(-0.2, -0.3, sunVector.y);
 #endif
-    vec3 flash = flashTint * (0.45 * skyFlash.w);
+    vec3 flash = flashTint * (mix(0.15, 0.45, flashHard) * skyFlash.w);
     sky.average += flash;
     sky.slopeX += flash * skyFlash.x;
     sky.slopeY += flash * skyFlash.y;

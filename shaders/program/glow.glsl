@@ -6,6 +6,7 @@
 // One of these is set: BEAM (beacon), GLINT (enchanted items), EYES (spiders, endermen), BOLT (lightning)
 
 #include "/lib/common.glsl"
+#include "/lib/noise.glsl"
 #include "/lib/packing.glsl"
 #include "/lib/color.glsl"
 #include "/lib/pbr.glsl"
@@ -20,6 +21,9 @@ invariant gl_Position;
 out vec2 uv;
 out vec4 tint;
 flat out float power;
+#if defined GLINT && GLINT_STYLE == 1
+out vec3 look;
+#endif
 
 void main() {
     uv = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
@@ -27,6 +31,9 @@ void main() {
     vec3 view = (gl_ModelViewMatrix * gl_Vertex).xyz;
     gl_Position = gl_ProjectionMatrix * vec4(view, 1.0);
     gl_Position.xy += taaOffset() * gl_Position.w;
+#if defined GLINT && GLINT_STYLE == 1
+    look = view;
+#endif
 
 #if defined BEAM
     power = 5.0 * EMISSION_STRENGTH;
@@ -51,12 +58,34 @@ uniform sampler2D gtexture;
 in vec2 uv;
 in vec4 tint;
 flat in float power;
+#if defined GLINT && GLINT_STYLE == 1
+in vec3 look;
+
+// The stripes of the game only say where the glint goes. Its light is a band of deep blue, violet and cyan that flows
+// with the time and turns with the view, a few stars blink inside of it.
+vec4 cosmicGlint() {
+    vec4 stripe = texture(gtexture, uv) * tint;
+    float mask = highest(stripe.rgb) * stripe.a;
+    vec3 eye = normalize(look);
+    float t = frameTimeCounter * 0.35;
+    vec2 p = uv * 3.0 + eye.xy * 0.8;
+    float flow = valueNoise(p * 2.0 + vec2(t, -0.6 * t));
+    float wave = 0.5 + 0.5 * sin(TAU * (0.7 * p.x + 0.4 * p.y) + 3.0 * flow - 4.0 * t);
+    vec3 hue = mix(mix(vec3(0.08, 0.10, 0.55), vec3(0.55, 0.18, 1.0), wave), vec3(0.25, 0.85, 1.0), smoothstep(0.65, 0.95, flow));
+    vec2 cell = floor(uv * 48.0 + eye.xy * 4.0);
+    float star = step(0.985, fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453));
+    star *= 0.5 + 0.5 * sin(6.0 * frameTimeCounter + cell.x);
+    return vec4(hue * (0.6 + 0.8 * wave) + vec3(0.9, 0.95, 1.0) * star, mask);
+}
+#endif
 
 layout(location = 0) out vec4 outGlow;
 
 void main() {
 #ifdef BOLT
     vec4 color = vec4(vec3(0.62, 0.70, 1.0), 1.0) * tint;
+#elif defined GLINT && GLINT_STYLE == 1
+    vec4 color = cosmicGlint();
 #else
     vec4 color = texture(gtexture, uv) * tint;
 #endif
@@ -64,7 +93,12 @@ void main() {
     if (highest(glow) < 0.0005) {
         discard;
     }
+#if defined GLINT && GLINT_STYLE == 1
+    // Under the ceiling of the bloom, the gear below stays readable
+    outGlow = vec4(min(glow * power, vec3(1.2)), 1.0);
+#else
     outGlow = vec4(glow * power, 1.0);
+#endif
 }
 
 #endif

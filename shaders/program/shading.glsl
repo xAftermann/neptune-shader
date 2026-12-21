@@ -118,11 +118,66 @@ Shadow sunShadow(Spot spot, Surface s, Material m, KeyLight key, vec3 world, flo
     if (shadow.water > 0.05 && highest(shadow.light) > 0.0) {
         vec3 light = sunkenLight(key.direction);
         shadow.light *= waterClear(plainWater(), shadow.water);
-        shadow.light *= caustics(world.xz + light.xz * shadow.water, shadow.water, wide);
+        // The shadow map already keeps the patterns out of covered places, the sky light also out of caves,
+        // wrecks and the rooms of monuments that the map cannot tell apart
+        float open = linearStep(0.45, 0.80, s.light.y);
+        if (open > 0.0) {
+            shadow.light *= mix(vec3(1.0), caustics(world.xz + light.xz * shadow.water, shadow.water, wide), open);
+        }
     }
     return shadow;
 #endif
 }
+
+#ifndef NETHER
+// Sand, gravel and clay on the sea floor lie in small ripples that the current leaves behind
+vec3 sandRipples(vec3 world, vec3 normal, float wide) {
+    float fade = smoothstep(0.35, 0.08, wide);
+    if (fade <= 0.0) {
+        return normal;
+    }
+    const vec2 way = vec2(0.86, 0.51);
+    float phase = dot(world.xz, way) * 3.4 + 2.6 * valueNoise(world.xz * 0.35);
+    // Steeper on the side the current comes from
+    float slope = sin(phase) + 0.35 * sin(2.0 * phase + 0.6);
+    vec2 tilt = way * (0.10 * slope) + (valueNoise2(world.xz * 2.3) - 0.5) * 0.04;
+    return normalize(normal + vec3(tilt.x, 0.0, tilt.y) * fade);
+}
+
+// What only water does to plants and mobs: leaves glow emerald with the light behind them, wet skin and
+// scales get a turquoise white rim with a faint shimmer of colors
+vec3 sunkenTouch(Surface s, Material m, vec3 v, KeyLight key, Shadow shadow, vec3 world) {
+    if (s.material == PLANT) {
+        float through = 0.5 + 0.5 * saturate(-dot(s.flatNormal, key.direction));
+        return key.color * shadow.light * m.albedo * vec3(0.20, 0.55, 0.38) * (0.6 * through * m.subsurface);
+    }
+    if (s.material == ENTITY) {
+        float nv = saturate(dot(s.normal, v));
+        float rim = pow5(1.0 - nv);
+        vec3 shimmer = 0.5 + 0.5 * cos(TAU * (vec3(0.0, 0.33, 0.67) + 2.0 * nv));
+        vec3 around = frameSky(world, s.normal).average * skyAccess(s.light.y) + 0.2 * key.color * shadow.light;
+        return around * (vec3(0.70, 1.00, 0.98) + 0.25 * shimmer) * (0.45 * rim);
+    }
+    return vec3(0.0);
+}
+#endif
+
+#if defined OVERWORLD && !defined MODDED
+// A bolt lights the land for a moment like a hard, ice blue lamp. Wet ground mirrors it, soak made it smooth already.
+// No shadow map knows the bolt, the open sky above a spot stands in for it.
+vec3 boltLight(Surface s, Material m, vec3 v) {
+    vec3 l = skyFlash.xyz;
+    float nl = dot(s.normal, l);
+    float open = sqr(skyAccess(s.light.y));
+    if (nl <= 0.0 || open <= 0.0) {
+        return vec3(0.0);
+    }
+    vec3 light = vec3(0.55, 0.74, 1.0) * (2.2 * skyFlash.w * flashHard * open);
+    vec3 share = reflectedShare(max(dot(s.normal, v), 0.02), m.roughness);
+    vec3 color = light * m.albedo * (nl * matte(m, share, nl));
+    return color + min(light * highlight(m, share, s.normal, v, l, 0.02), vec3(200.0));
+}
+#endif
 
 void main() {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
@@ -154,12 +209,33 @@ void main() {
 
         KeyLight key = frameKey();
         Shadow shadow = sunShadow(spot, s, m, key, world, wide, base.a, noise);
+#ifndef NETHER
+        bool wet = shadow.water > 0.3 && s.material != HAND;
+        if (wet && m.porosity > 0.55 && s.flatNormal.y > 0.9 && !spot.lod) {
+            s.normal = sandRipples(world, s.normal, wide);
+        }
+        if (wet && s.material == ENTITY) {
+            // Wet bodies shine
+            m.roughness *= 0.6;
+            m.alpha = m.roughness * m.roughness;
+        }
+#endif
         vec3 lamps = lampColor(uv);
         lamps *= lampFalloff(s.light.x) * flameFlicker(world, lamps);
         // Portals and crying obsidian flicker, no other lamp has this violet
         float violet = saturate(1.6 * (min(lamps.r * 2.0, lamps.b) - 2.0 * lamps.g) / max(highest(lamps), 1e-5));
         lamps *= 1.0 + 0.35 * violet * (valueNoise(vec2(256.0 * 22.0 / 3600.0 * frameTimeCounter, 7.5)) - 0.5);
         color += shadeSurface(s, m, v, key, shadow, frameSky(world, s.normal), lamps, sharpOcclusion(spot, s));
+#ifndef NETHER
+        if (wet) {
+            color += sunkenTouch(s, m, v, key, shadow, world);
+        }
+#endif
+#if defined OVERWORLD && !defined MODDED
+        if (skyFlash.w * flashHard > 0.001 && s.material != HAND) {
+            color += boltLight(s, m, v);
+        }
+#endif
         if (m.emission > 0.0) {
             color += glowLight(m.albedo, m.emission) * flameFlicker(world, m.albedo);
         }

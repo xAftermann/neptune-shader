@@ -2,6 +2,28 @@
 
 Neptune Shader, woldan wno91x xafterman xaeonn. Copyright 2026. All rights reserved.
 
+## 1.2.0
+
+Underwater
+
+- Eyes adapt after a dive: the water looks thick at first and opens up within about twelve seconds
+- Own exposure under water, sunny shallows no longer burn out, night dives and night vision stay readable
+- The first blocks around you stay clear, the water swallows red first, then green
+- Water color by biome: turquoise warm seas, glacial cyan cold seas, emerald rivers, olive swamps; navy deeper down, silver navy at night
+- Kelp and seagrass sway in a slow current with an S curve
+- Caustics on the sea floor, plants and fish, softer when deep, kept out of caves and wrecks
+- Sand ripples on the sea floor, wet shine and a turquoise rim on fish, glowing guardian and drowned eyes
+- Sea lanterns, conduits, magma and glow lichen light up the water around them
+- Smooth Snell window with a silver total reflection, optional marine snow
+- New menu page Water & Reflections > Underwater
+
+Sky and armor
+
+- Lightning flashes inside the clouds and lights wet ground ice blue
+- Optional solar eclipse with corona
+- Faint speed lines at very high speed, for example with an elytra
+- Cosmic armor glint, the vanilla glint stays available
+
 ## 1.1.1
 
 - Fixed torn shadows of players and mobs in motion with Iris

@@ -17,6 +17,8 @@ Put `Neptune_Shader.zip` from the [Releases page](https://github.com/xAftermann/
 - Soft shadows, LabPBR materials, bloom, TAA
 - Plants bend away from the player
 - Living flames with heat shimmer
+- Underwater: eyes that adapt, clear water close by, colors by biome and depth, light shafts and marine snow
+- Branching lightning, a rare solar eclipse and a cosmic armor glint
 - Profiles from low to extreme, menu in English and Turkish
 
 Tested on Minecraft 1.21.1 with Iris and an AMD RX 9070. NVIDIA and Intel are not tested yet.

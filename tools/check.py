@@ -18,7 +18,9 @@ SHADERS = ROOT / "shaders"
 WORLDS = ["", "world0/", "world-1/", "world1/"]
 BUTTONS = {"ABOUT", "TONEMAP", "AURORA", "GLOWING_ORES", "CLOUD_STYLE", "OUTLINE_STYLE", "DEBUG_VIEW",
            "UNDERWATER_DISTORTION", "ENTITY_SHADOWS", "INTERACTIVE_WATER_PHYSICS", "NETHER_PORTAL_STYLE",
-           "LIGHT_FLICKER", "BLOOD_MOON", "COLOR_PROFILE", "DOF_MODE", "MOTION_BLUR", "ANAMORPHIC_FLARE", "INTERACTIVE_FOLIAGE"}
+           "LIGHT_FLICKER", "BLOOD_MOON", "COLOR_PROFILE", "DOF_MODE", "MOTION_BLUR", "ANAMORPHIC_FLARE", "INTERACTIVE_FOLIAGE",
+           "SOLAR_ECLIPSE", "ELYTRA_SPEED_LINES", "GLINT_STYLE",
+           "UNDERWATER_CLARITY", "UNDERWATER_CAUSTICS", "UNDERWATER_MARINE_SNOW"}
 
 PROGRAMS = {"shadow", "shadow_entities", "shadow_block", "final", "dh_terrain", "dh_water", "dh_generic", "dh_shadow", "deferred", "composite"}
 PROGRAMS |= {f"deferred{i}" for i in range(1, 3)} | {f"composite{i}" for i in range(1, 15)}

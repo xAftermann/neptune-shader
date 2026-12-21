@@ -83,6 +83,15 @@ float adapt(float before) {
 #endif
     float target = log2(0.058 + 0.097 * day) - average;
     target = clamp(target, EXPOSURE_MIN, EXPOSURE_MAX);
+#ifndef NETHER
+    if (isEyeInWater == 1) {
+        // Bright shallows must not burn out, deep water and night dives stay readable. Night vision and the
+        // conduit already lift the light, without a lower roof the blue would turn neon.
+        float deep = 1.0 - day;
+        target = log2(0.050 + 0.080 * max(day, 0.35)) - average;
+        target = clamp(target, max(EXPOSURE_MIN, -2.5), min(EXPOSURE_MAX, mix(2.0, 3.2, deep) - 1.4 * nightVision));
+    }
+#endif
     if (!(before > 0.0)) {
         return exp2(target);
     }

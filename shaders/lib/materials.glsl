@@ -142,6 +142,10 @@ vec4 glowRuleEntity(int id) {
         case 830: return vec4(0.55, 0.40, 0.70, BY_COLOR);                        // spectral arrow
         case 831: return vec4(0.55, 0.10, 0.50, BY_COLD);                         // glow squid
         case 832: return vec4(0.20, 0.50, 0.90, BY_LIGHT);                        // glow item frame
+        case 833: return vec4(0.35, 0.70, 0.90, BY_LIGHT);                        // guardian eye, spikes and beam
+#ifndef FAIR_PLAY
+        case 836: return vec4(0.45, 0.66, 0.85, BY_LIGHT);                        // drowned eyes
+#endif
         case 834: return vec4(0.80, 0.25, 0.50, BY_COLD);                         // warden
         case 835: return vec4(1.00, 0.25, 0.50, BY_WARM);                         // creaking
         default: return vec4(0.0);

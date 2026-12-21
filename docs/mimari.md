@@ -349,6 +349,7 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define NEPTUNE_PLANET
 #define SHOOTING_STARS
 #define BLOOD_MOON 0 // [0 1 2]
+#define SOLAR_ECLIPSE 0 // [0 1 2]
 #define AURORA 1 // [0 1 2]
 #define AURORA_BRIGHTNESS 1.00 // [0.50 0.75 1.00 1.25 1.50 2.00]
 
@@ -373,6 +374,11 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define WATER_DIVE_SURGE
 #define UNDERWATER_DISTORTION 1 // [0 1 2]
 #define INTERACTIVE_WATER_PHYSICS 2 // [0 1 2]
+#define UNDERWATER_EYE_ADAPTATION
+#define UNDERWATER_CLARITY 1 // [0 1 2]
+#define UNDERWATER_CAUSTICS 2 // [0 1 2]
+#define UNDERWATER_GODRAYS
+#define UNDERWATER_MARINE_SNOW 1 // [0 1]
 #define SSR
 #define SSR_STEPS 16 // [8 12 16 24 32 48]
 #define BLOCK_REFLECTIONS
@@ -414,6 +420,7 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define MOTION_BLUR 0 // [0 1 2]
 #define MOTION_BLUR_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 2.00]
 #define ANAMORPHIC_FLARE 0 // [0 1 2]
+#define ELYTRA_SPEED_LINES 1 // [0 1]
 
 // Materials
 #define LABPBR
@@ -427,6 +434,7 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define PARALLAX_ICE
 #define CRYSTAL_IRIDESCENCE
 #define SNOW_SPARKLE 1.00 // [0.00 0.50 1.00 1.50 2.00]
+#define GLINT_STYLE 1 // [0 1]
 
 // Frame around the selected block
 #define OUTLINE_STYLE 0 // [0 1 2 3]

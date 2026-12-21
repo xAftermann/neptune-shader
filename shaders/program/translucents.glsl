@@ -148,6 +148,8 @@ vec3 throughWater(Spot front, Surface s, vec3 direction, vec2 uv, ivec2 pixel, K
         }
 #endif
         float mirror = waterMirror(dot(s.normal, -direction), true);
+        // The total reflection has a cool silver sheen
+        image = mix(image, image * vec3(0.90, 1.00, 1.10) + 0.12 * luminance(image), mirror);
         if (mirror < 1.0) {
             image = mix(waterWindow(front, s.normal, direction, back.sky ? 300.0 : max(path, 1.0), access, key), image, mirror);
         }
@@ -188,6 +190,32 @@ vec2 glassShift(Spot front, Surface s, float back) {
     float path = min(max(back - front.away, 0.0), 2.0);
     return (mat3(gbufferModelView) * bend).xy * (path / max(front.away, 0.5)) * 0.5 * vec2(gbufferProjection[0].x, gbufferProjection[1].y);
 }
+
+#if UNDERWATER_MARINE_SNOW > 0 && !defined NETHER
+// Specks that drift and sink in the water, lit like the haze around them, so they shine inside the light shafts.
+// Five shells around the eye each show the specks that lie close to them, moving makes them twinkle in and out.
+vec3 marineSnow(vec3 direction, float limit, vec3 haze) {
+    vec3 sum = vec3(0.0);
+    float time = frameTimeCounter;
+    vec3 drift = vec3(0.05 * time + 0.3 * sin(0.21 * time), 0.12 * time, 0.04 * time + 0.3 * cos(0.17 * time));
+    for (int i = 0; i < 5; i++) {
+        float at = 1.2 + 1.6 * float(i);
+        if (at > limit) {
+            break;
+        }
+        vec3 p = (cameraPosition + direction * at) * 2.2 + drift;
+        ivec3 cell = ivec3(floor(p));
+        vec3 chance = random3(cell + ivec3(i * 71));
+        if (chance.x > 0.35) {
+            continue;
+        }
+        vec3 center = vec3(cell) + 0.2 + 0.6 * chance;
+        float speck = smoothstep(0.06, 0.0, length(p - center));
+        sum += haze * (speck * (1.0 - at / 10.0));
+    }
+    return sum;
+}
+#endif
 
 void main() {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
@@ -251,7 +279,7 @@ void main() {
                 keep = max(keep, 0.92 * exp(-(nearFog() + blindFog()) * gap));
             }
             vec3 mist = fog.rgb * ((1.0 - keep) / max(1.0 - fog.a, 1e-4));
-            vec3 clear = sunken ? waterClear(waterAround(), part * away) : vec3(1.0);
+            vec3 clear = sunken ? waterClear(waterAround(), sunkenPath(part * away)) : vec3(1.0);
             vec3 near = layer.rgb;
             // Light from behind the layer, without the fog in front of it
             vec3 behind = max(color - mist, 0.0) * (1.0 - layer.a);
@@ -270,6 +298,12 @@ void main() {
             color = mist + behind + near * clear * keep;
         }
     }
+#if UNDERWATER_MARINE_SNOW > 0 && !defined NETHER
+    if (sunken && isEyeInWater == 1) {
+        float reach = water ? front.away : back.sky ? 400.0 : back.away;
+        color += marineSnow(direction, min(reach, 9.0), fog.rgb * 0.5);
+    }
+#endif
 #ifdef WATER_DIVE_SURGE
     // For a moment the eye still has air in front of it, then the blue closes in
     float dive = sunken ? texelFetch(colortex7, lightTexel(6), 0).y : 0.0;

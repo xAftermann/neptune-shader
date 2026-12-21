@@ -24,6 +24,9 @@ flat out float halo;
 #if ANAMORPHIC_FLARE > 0
 flat out vec3 flare;
 #endif
+#if ELYTRA_SPEED_LINES > 0
+flat out vec3 rush;
+#endif
 
 void main() {
     gl_Position = vec4(gl_MultiTexCoord0.xy * 2.0 - 1.0, 0.0, 1.0);
@@ -40,6 +43,18 @@ void main() {
 #endif
 #if ANAMORPHIC_FLARE > 0
     flare = flareSource(exposure);
+#endif
+#if ELYTRA_SPEED_LINES > 0
+    // Real speed of the camera. A jump of more than 150 blocks a second is a teleport, not a flight.
+    vec3 move = cameraPosition - previousCameraPosition;
+    float speed = length(move) / max(frameTime, 0.001);
+    rush = vec3(0.5, 0.5, smoothstep(20.0, 45.0, speed) * step(speed, 150.0) * (isEyeInWater == 0 ? 1.0 : 0.0));
+    // The streaks come out of the point that the camera flies towards
+    vec3 ahead = mat3(gbufferModelView) * move;
+    if (rush.z > 0.0 && ahead.z < -0.001) {
+        vec4 clip = gbufferProjection * vec4(ahead, 1.0);
+        rush.xy = clamp(clip.xy / clip.w * 0.5 + 0.5, 0.25, 0.75);
+    }
 #endif
 #ifdef WATER_LENS_DROPLETS
     // Rain only hits the glass when it looks up, and only below the open sky
@@ -64,6 +79,23 @@ flat in float sway;
 flat in float halo;
 #if ANAMORPHIC_FLARE > 0
 flat in vec3 flare;
+#endif
+#if ELYTRA_SPEED_LINES > 0
+flat in vec3 rush;
+
+// Faint streaks that only fill the outer edge of the screen and never the middle
+vec3 speedLines(vec3 color, vec2 uv) {
+    vec2 offset = (uv - rush.xy) * vec2(viewWidth / viewHeight, 1.0);
+    float away = length(offset);
+    float edge = smoothstep(0.45, 0.85, away);
+    if (edge <= 0.0) {
+        return color;
+    }
+    float angle = atan(offset.y, offset.x);
+    float n = valueNoise(vec2(angle * 64.0, away * 2.5 - frameTimeCounter * 7.0));
+    float line = smoothstep(0.80, 0.97, n) * edge * rush.z;
+    return mix(color, vec3(0.92, 0.96, 1.0), 0.16 * line);
+}
 #endif
 
 layout(location = 0) out vec4 result;
@@ -121,6 +153,11 @@ void main() {
     color = saturation(color, SATURATION);
     color = vibrance(color, VIBRANCE);
     result = vec4(saturate(toGamma(color)), 1.0);
+#if ELYTRA_SPEED_LINES > 0
+    if (rush.z > 0.0) {
+        result.rgb = speedLines(result.rgb, gl_FragCoord.xy * pixelSize);
+    }
+#endif
 #if DEBUG_VIEW > 0
     result.rgb = debugPicture(gl_FragCoord.xy * pixelSize, exposure);
 #endif

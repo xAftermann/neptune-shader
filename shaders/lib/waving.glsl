@@ -19,11 +19,15 @@ vec2 windPush(vec2 spot) {
     return push * (gust * WIND_STRENGTH * (1.0 + 0.8 * rainStrength));
 }
 
-// Slow water pushes back and forth
+// Slow water pushes back and forth. A second, slower swell from another side keeps the strokes from repeating,
+// and the height in the phase bends long kelp into an S instead of a stiff pole.
 vec2 currentPush(vec3 world) {
     float hour = frameTimeCounter / 3600.0;
     vec2 turns = floor(vec2(430.0, 310.0) * WIND_SPEED + 0.5) * hour;
-    return sin(TAU * fract(turns) - vec2(dot(world, vec3(0.35, 0.9, 0.2)), dot(world, vec3(-0.25, 0.7, 0.4)))) * WIND_STRENGTH;
+    vec2 swell = floor(vec2(170.0, 230.0) * WIND_SPEED + 0.5) * hour;
+    vec2 first = sin(TAU * fract(turns) - vec2(dot(world, vec3(0.35, 0.9, 0.2)), dot(world, vec3(-0.25, 0.7, 0.4))));
+    vec2 second = sin(TAU * fract(swell) - vec2(dot(world, vec3(0.12, 0.45, -0.30)), dot(world, vec3(0.20, 0.38, 0.15))));
+    return (0.72 * first + 0.42 * second) * WIND_STRENGTH;
 }
 
 // Bends a stem of this height, the tip sinks a little so that it keeps its length

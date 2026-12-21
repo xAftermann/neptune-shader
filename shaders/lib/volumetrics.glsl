@@ -59,16 +59,17 @@ float sunbeams(vec2 spot) {
 vec4 waterFog(vec3 direction, float away, KeyLight key, SkyLight around, float noise) {
     Water water = waterAround();
     vec3 light = sunkenLight(key.direction);
-    float reach = min(away, 4.0 / lowest(water.loss));
+    // The clear blocks around the eye make the way longer before nothing comes through any more
+    float reach = min(away, 0.8 * sunkenNear + 4.0 / lowest(water.loss));
     // Water takes one level of the sky light per block
     float level = float(eyeBrightnessSmooth.y) / 240.0;
-    float depth = 15.0 * (1.0 - level);
+    float depth = max(15.0 * (1.0 - level), 0.0);
     float lobe = 0.1375 + 0.45 * PI * phase(dot(direction, light), 0.75);
     vec3 sun = key.color * (lobe * VOLUMETRIC_STRENGTH);
     vec3 soft = around.average * mix(0.25, 1.0, smoothstep(0.0, 0.3, level));
     float outside = linearStep(0.0, 0.6, level);
-    // Where the light of the sky ends, blue is the last color that is left
-    vec3 abyss = vec3(0.0010, 0.0060, 0.0240) * (4.0 * luminance(around.average) * smoothstep(0.7, 0.0, level));
+    // Where the light of the sky ends, a deep indigo is the last color that is left
+    vec3 abyss = vec3(0.0016, 0.0050, 0.0240) * (4.0 * luminance(around.average) * smoothstep(0.7, 0.0, level));
 
     vec3 start = sceneToShadow(vec3(0.0));
     vec3 stride = sceneToShadow(direction * reach) - start;
@@ -76,20 +77,27 @@ vec4 waterFog(vec3 direction, float away, KeyLight key, SkyLight around, float n
     int count = fogCount(reach, 32.0);
     for (int i = 0; i < count; i++) {
         vec2 x = fogStep(i, count, noise);
-        vec3 scene = direction * (x.x * reach);
+        float at = x.x * reach;
+        vec3 scene = direction * at;
         float below = max(depth - scene.y, 0.0);
+#ifdef UNDERWATER_GODRAYS
         vec4 shadow = fogShadow(start + stride * x.x, outside);
+#else
+        vec4 shadow = vec4(vec3(outside), 0.0);
+#endif
         // The shadow map knows the way through the water, without it the sky light gives a rough idea
         float above = shadow.a > 0.0 ? shadow.a : below / light.y;
         vec3 direct = sun * shadow.rgb * exp(-water.loss * above);
-#ifdef VOLUMETRIC_LIGHT
+#if defined VOLUMETRIC_LIGHT && defined UNDERWATER_GODRAYS
         direct *= sunbeams(scene.xz + cameraPosition.xz + light.xz * above);
 #endif
         direct += soft * exp(-water.loss * (1.15 * below)) + abyss;
-        vec3 keep = exp(-water.loss * (x.y * reach));
-        sum += direct * exp(-water.loss * (x.x * reach)) * (1.0 - keep) / water.loss;
+        // The blocks close to the eye count less, the same way applyFog counts them
+        vec3 keep = exp(-water.loss * (x.y * reach * sunkenWeight(at)));
+        sum += direct * exp(-water.loss * sunkenPath(at)) * (1.0 - keep) / water.loss;
     }
-    return vec4(sum * water.glow * 2.0, 1.0);
+    // Night vision lifts the light a second time, the haze must not glow neon blue then
+    return vec4(sum * water.glow * (2.0 - 0.6 * nightVision), 1.0);
 }
 
 #endif
@@ -331,7 +339,7 @@ vec4 renderFog(vec3 scene, bool sky, KeyLight key, SkyLight around, float noise)
 vec3 applyFog(vec3 color, vec4 fog, float away) {
     vec3 keep = vec3(fog.a);
     if (sunken) {
-        keep *= waterClear(waterAround(), away);
+        keep *= waterClear(waterAround(), sunkenPath(away));
     }
     return color * keep + fog.rgb;
 }

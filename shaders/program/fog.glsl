@@ -29,7 +29,7 @@
 
 flat out float portal;
 flat out float whole;
-flat out vec2 mood;   // wet ground, focus
+flat out vec3 mood;   // wet ground, focus, eyes used to the water
 
 // Moves a stored number towards its goal. All steps are multiples of grain, which half floats keep exactly,
 // and an even pattern over the frames makes the small ones of a fast computer add up to the right speed.
@@ -40,7 +40,8 @@ float settle(float value, float goal, float amount, float grain, int seed) {
 }
 
 // Ground gets wet within 8 seconds and dries in 28. A jump inside of the same world changes nothing about that.
-vec2 nextMood(bool cut) {
+// Under water the eyes need about twelve seconds to see far, one breath of air takes it all away again.
+vec3 nextMood(bool cut) {
     vec4 old = texelFetch(colortex7, lightTexel(11), 0);
     float time = min(frameTime, 0.1);
     bool known = old.w > 0.5 && !historyOld();
@@ -64,7 +65,13 @@ vec2 nextMood(bool cut) {
     float before = known && !cut ? old.y : goal;
     focus = settle(before, goal, abs(goal - before) * (1.0 - exp(-6.0 * time)), 1.0 / 128.0, 54);
 #endif
-    return vec2(wet, focus);
+    float used = 0.0;
+#ifdef UNDERWATER_EYE_ADAPTATION
+    if (isEyeInWater == 1 && known && !cut) {
+        used = saturate(settle(old.z, 1.0, time / 12.0, 1.0 / 1024.0, 55));
+    }
+#endif
+    return vec3(wet, focus, used);
 }
 
 void main() {
@@ -84,7 +91,7 @@ void main() {
 
 flat in float portal;
 flat in float whole;
-flat in vec2 mood;
+flat in vec3 mood;
 
 layout(location = 0) out vec4 result;
 
@@ -98,6 +105,16 @@ vec4 fogPicture(ivec2 low) {
     // The sky is not a place, its ray only has a direction
     vec3 scene = end.sky ? normalize(end.scene) * 2.0 * max(far, 256.0) : end.scene;
     vec4 fog = renderFog(scene, end.sky, frameKey(), frameSky(cameraPosition, vec3(0.0)), noise);
+#ifndef NETHER
+    if (sunken && isEyeInWater == 1 && !end.sky) {
+        // Sea lanterns, conduits, magma and glow lichen light up the water around them, only the next blocks
+        // before the lamp count
+        Water water = waterAround();
+        float level = unpackSurface(texelFetch(colortex2, pixel, 0)).light.x;
+        vec3 lamp = lampColor((vec2(pixel) + 0.5) * pixelSize) * (lampFalloff(level) * lampPower);
+        fog.rgb += lamp * water.glow * pathSum(water.loss, sunkenPath(min(end.away, 12.0))) * 2.5;
+    }
+#endif
 
     vec2 before = end.sky ? historyUvSky(normalize(end.scene)) : historyUv(end.scene);
     Spot solid = end;
@@ -187,7 +204,7 @@ vec4 lampPicture(ivec2 pixel) {
 // The pixels behind the light: lens, waves and the proof that this frame follows the last one
 vec4 rememberBody(int index) {
     if (index == 11) {
-        return vec4(mood, 0.0, 1.0);
+        return vec4(mood, 1.0);
     }
     if (index < 8) {
         vec4 lens = rememberLens(index - 6, portal, waterline < 999.0, whole > 0.5);

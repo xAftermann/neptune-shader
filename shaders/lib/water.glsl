@@ -200,15 +200,61 @@ Water plainWater() {
     return waterBody(vec3(0.050, 0.181, 0.776));
 }
 
-// The water around the camera. Only the fog color of the game is known there, its difference to ordinary fog
-// leads back to the water color of swamps and warm seas.
+// How used the eyes are to the water, 0 right after a dive. The fog pass counts it up.
+float underwaterAdapt() {
+#ifdef UNDERWATER_EYE_ADAPTATION
+    return texelFetch(colortex7, lightTexel(11), 0).z;
+#else
+    return 1.0;
+#endif
+}
+
+// The first blocks around the eye keep their colors. Instead of the real way through the water this counts
+// less for the closest part, the difference fades out smoothly and far away it is a fixed amount.
+const float sunkenNear = UNDERWATER_CLARITY == 0 ? 5.0 : UNDERWATER_CLARITY == 1 ? 8.0 : 11.0;
+
+float sunkenPath(float away) {
+    return away - 0.8 * sunkenNear * (1.0 - exp(-away / sunkenNear));
+}
+
+// How much one block at this distance counts, the slope of sunkenPath
+float sunkenWeight(float away) {
+    return 1.0 - 0.8 * exp(-away / sunkenNear);
+}
+
+// The water around the camera. The game only sends its fog color, its difference to ordinary fog leads back to
+// the water color of swamps and warm seas. Seas that the loader knows get their own character on top.
 Water waterAround() {
     // Only the lower part of the picture is under water, the game still sends the color of the air
     if (isEyeInWater != 1) {
         return plainWater();
     }
     vec3 fog = hueOf(toLinear(fogColor) + 0.0005);
-    return waterBody(vec3(0.064, 0.233, 1.0) * sqrt(fog / vec3(0.060, 0.060, 1.0)));
+    vec3 tint = vec3(0.064, 0.233, 1.0) * sqrt(fog / vec3(0.060, 0.060, 1.0));
+    // Coral reefs bright turquoise, cold seas glacial cyan, rivers emerald and swamps olive
+    vec4 sea = vec4(0.10, 0.62, 1.00, 1.0) * seaWarm + vec4(0.17, 0.68, 0.94, 1.0) * seaCold;
+    sea += vec4(0.07, 0.58, 0.62, 1.0) * seaRiver + vec4(0.42, 0.52, 0.16, 1.0) * seaSwamp;
+    tint = mix(tint, sea.rgb / max(sea.a, 1e-3), saturate(sea.a));
+    Water water = waterBody(tint);
+
+    // Blocks below the sea, in a lake inside a mountain the sky light tells instead
+    float level = float(eyeBrightnessSmooth.y) / 240.0;
+    float depth = max(62.0 - cameraPosition.y, 15.0 * (1.0 - level));
+    float deep = smoothstep(4.0, 24.0, depth);
+    float day = smoothstep(-0.04, 0.14, sin(TAU * sunAngle));
+    // Glassy turquoise in the sunny shallows, navy and indigo further down, silver navy at night
+    vec3 shade = mix(vec3(0.80, 1.14, 1.00), vec3(0.60, 0.70, 1.20), deep);
+    shade = mix(vec3(0.94, 0.98, 1.10), shade, day);
+    water.glow *= shade;
+    water.glow = mix(vec3(luminance(water.glow)), water.glow, 0.62 + 0.38 * day);
+
+    // Clear seas, the settings and the eyes thin the water out. The share that is thrown aside stays the same.
+    const float clarity = UNDERWATER_CLARITY == 0 ? 1.25 : UNDERWATER_CLARITY == 1 ? 1.0 : 0.60;
+    float thick = (1.0 - 0.32 * seaWarm - 0.10 * seaCold + 0.12 * seaRiver + 0.70 * seaSwamp) * clarity;
+    thick *= 1.0 - 0.35 * underwaterAdapt();
+    water.loss *= thick;
+    water.glow *= thick;
+    return water;
 }
 
 vec3 waterClear(Water water, float path) {
@@ -242,14 +288,13 @@ vec3 waterGlow(Water water, float path, float depth, float sink, vec3 sun, vec3 
     return water.glow * (direct * sun * lobe + soft * around) * 2.0;
 }
 
-// Part of the light that the surface throws back. From below everything outside of a narrow cone is a perfect mirror.
+// Part of the light that the surface throws back. From below everything outside of a cone of 48.6 degrees is a
+// perfect mirror. The waves blur that edge, so the window fades into the mirror over a few degrees.
 float waterMirror(float cosine, bool below) {
     if (below) {
         float sine = 1.777 * (1.0 - cosine * cosine);
-        if (sine >= 1.0) {
-            return 1.0;
-        }
-        cosine = sqrt(1.0 - sine);
+        float inside = sqrt(max(1.0 - sine, 0.0));
+        return mix(0.02 + 0.98 * pow5(1.0 - inside), 1.0, smoothstep(0.80, 1.0, sine));
     }
     return 0.02 + 0.98 * pow5(1.0 - saturate(cosine));
 }
@@ -267,9 +312,14 @@ vec2 waterShift(vec3 normal, vec3 face, float path, float away) {
 
 // The waves focus sunlight like a lens, 1 on average. spot is the place on the surface where the light came in,
 // path its way from there in blocks and wide the size of a pixel. Water bends blue more than red, so the bright
-// lines have a narrow blue and a wide red edge.
+// lines have a narrow blue and a wide red edge. From one block on, deeper the lines get weaker and past
+// fourteen they have blurred into an even light.
 vec3 caustics(vec2 spot, float path, float wide) {
-    float strength = WATER_CAUSTICS * smoothstep(0.0, 1.2, path) * exp(-path * 0.045) * smoothstep(0.5, 0.12, wide);
+#if UNDERWATER_CAUSTICS == 0
+    return vec3(1.0);
+#else
+    float strength = WATER_CAUSTICS * smoothstep(0.0, 1.0, path) * (1.0 - smoothstep(9.0, 15.0, path)) * smoothstep(0.5, 0.12, wide);
+    strength *= mix(1.0, 0.40, smoothstep(2.0, 12.0, path));
     if (strength <= 0.0) {
         return vec3(1.0);
     }
@@ -279,9 +329,17 @@ vec3 caustics(vec2 spot, float path, float wide) {
     // Two nets of bright lines slide over each other
     vec2 a = cellNoise(spot * 0.62 + bend + 1.7 * drift, 900.0 * hour);
     vec2 b = cellNoise(rotation(0.9) * spot * 0.95 - bend - 1.3 * drift + 20.0, 1100.0 * hour);
+#if UNDERWATER_CAUSTICS == 2
     const vec3 split = vec3(0.80, 1.00, 1.25);
+#else
+    const vec3 split = vec3(1.0);
+#endif
     vec3 net = exp(-7.0 * (a.y - a.x) * split) + 0.75 * exp(-6.0 * (b.y - b.x) * split);
     // The first numbers bring the average of every color back to 1
     net = vec3(0.176, 0.338, 0.472) + net * (1.06 * net + 0.41);
+#if UNDERWATER_CAUSTICS == 1
+    net = vec3(dot(net, vec3(0.30, 0.40, 0.30)));
+#endif
     return max(1.0 + strength * (net - 1.0), 0.0);
+#endif
 }
