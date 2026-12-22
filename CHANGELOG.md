@@ -2,6 +2,11 @@
 
 Neptune Shader, woldan wno91x xafterman xaeonn. Copyright 2026. All rights reserved.
 
+## 1.2.1
+
+- The first page of the shader menu shows the real version
+- The pack carries its version, so NeptuneAudio 1.4.0 can tell you when a newer one is out
+
 ## 1.2.0
 
 Underwater

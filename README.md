@@ -8,7 +8,7 @@ A water focused shader pack for Minecraft with Iris and OptiFine.
 
 ## Install
 
-Put `Neptune_Shader.zip` from the [Releases page](https://github.com/xAftermann/neptune-shader/releases/latest) into `.minecraft/shaderpacks` and choose it in the shader menu.
+Put the zip (`Neptune_Shader-v1.2.1.zip` or newer) from the [Releases page](https://github.com/xAftermann/neptune-shader/releases/latest) into `.minecraft/shaderpacks` and choose it in the shader menu.
 
 ## Features
 
@@ -32,6 +32,14 @@ It adds water, sea, fire, portal and damage sounds and footprints. Shader and mo
 ## Discord
 
 Questions, bugs, ideas and news about new versions: **https://discord.gg/6dAdB9UCun**
+
+## Release
+
+1. Raise `version` in `version.properties` and write a section in `CHANGELOG.md`, commit and push
+2. `python tools/publish.py` shows what would go where
+3. Push the tag, for example `git tag v1.2.1` and `git push origin v1.2.1`. GitHub Actions checks, packs and publishes on Modrinth, CurseForge and GitHub
+
+Without Actions: copy `.env.example` to `.env`, fill in the tokens and run `python tools/publish.py --build --publish`.
 
 ## License
 

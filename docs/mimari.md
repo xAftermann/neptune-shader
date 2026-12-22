@@ -13,9 +13,12 @@ Parantez içindeki sayı dosyanın yazıldığı aşamadır.
 ```
 NeptuneShader/
 ├── LICENSE (6)
+├── version.properties (ek)          sürüm ve desteklenen Minecraft sürümleri, tek yer
+├── .github/workflows/ (ek)          ci.yml denetler, release.yml etiketle yayınlar
 ├── docs/
 │   ├── mimari.md (1)
-│   └── paketleme.md (6)             zip ve kurulum rehberi
+│   ├── paketleme.md (6)             zip ve kurulum rehberi
+│   └── store.md (ek)                Modrinth, CurseForge ve README için tek açıklama metni
 ├── tools/
 │   ├── audit.py (6)              uniform, doku, çıkış ve include denetimi, programları bağlayarak bakar
 │   ├── check.py (1)              menü, dil, profil ve kimlik denetimi
@@ -26,7 +29,8 @@ NeptuneShader/
 │   ├── install_neptune_audio.py (ek)  isteğe bağlı ses modlarını Modrinth'ten kurar, pakete girmez
 │   ├── noisegen.py (2)           gürültü dokularını üretir
 │   ├── state.py (ek)             NEPTUNE_STATE.md dosyasını koddan yeniler ve denetler
-│   └── pack.py (6)               dist/Neptune_Shader.zip dosyasını yazar
+│   ├── publish.py (ek)           sürümü Modrinth, CurseForge ve GitHub'da yayınlar, varsayılanı deneme çalışması
+│   └── pack.py (6)               dist/Neptune_Shader.zip dosyasını yazar, sürümü içine koyar
 └── shaders/
     ├── shaders.properties (1)
     ├── block.properties (1)

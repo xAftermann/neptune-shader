@@ -1,0 +1,93 @@
+# Neptune Shader
+# woldan wno91x xafterman xaeonn
+# Copyright 2026. All rights reserved.
+
+# A tag like v1.2.0 publishes that version on Modrinth, CurseForge and GitHub, but only when every check passed.
+# Started by hand it only shows what would be sent. A run that broke off can be started again, what is online is left out.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.state.outputs.go }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: The tag fits version.properties and CHANGELOG.md
+        if: github.event_name == 'push'
+        run: python tools/publish.py --check --tag "$GITHUB_REF_NAME"
+      # tools/publish.py on a computer creates the tag too, with everything done already
+      - id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -qx SHA256SUMS.txt; then
+            echo "Already published" && echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  checks:
+    needs: version
+    if: needs.version.outputs.go == 'true'
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: 'shader'
+          merge-multiple: true
+          path: dist
+      - name: Show what goes where
+        run: python tools/publish.py
+      # What CurseForge already has from an earlier try of this tag
+      - if: github.event_name == 'push'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/published.json
+          key: published-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: published-${{ github.ref_name }}-
+      - name: Publish
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          MODRINTH_SHADER_ID: ${{ secrets.MODRINTH_SHADER_ID }}
+          CURSEFORGE_SHADER_ID: ${{ secrets.CURSEFORGE_SHADER_ID }}
+        run: python tools/publish.py --publish
+      - if: always() && github.event_name == 'push' && hashFiles('build/published.json') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/published.json
+          key: published-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}

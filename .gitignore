@@ -7,3 +7,7 @@ tools/state.py
 docs/modrinth.md
 docs/curseforge.md
 NeptuneMods/
+.env
+*.zip
+*.jar
+HANDOFF-LOG.md

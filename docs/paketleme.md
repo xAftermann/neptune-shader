@@ -67,6 +67,7 @@ Copy-Item "dist\Neptune_Shader.zip" "$env:APPDATA\.minecraft\shaderpacks\"
 | OptiFine | Ayarlar, Görüntü Ayarları, Gölgelendiriciler |
 
 - 1.16.5 için en az OptiFine G8 gerekir.
+- GitHub ve mağazalardaki dosyanın adında sürüm vardır (`Neptune_Shader-v1.2.1.zip`). Ad değişince ayarlar yeni dosyaya geçmez, `.txt` dosyası da yeni adla kopyalanmalıdır.
 - Dosya açılmadan kopyalanır. Eski sürümün üzerine yazılırsa ayarlar kalır, çünkü yükleyici onları zip'in yanındaki `Neptune_Shader.zip.txt` dosyasında tutar.
 - Paketin adı `NeptuneShader.zip` yapılmaz, o ad başka birinin paketine aittir.
 
@@ -86,3 +87,21 @@ Araç sürümü, yükleyiciyi ve klasörü sorar, listeyi gösterir ve onaydan s
 2. Suya, lava ve toz kara girilir, elde ve yan elde meşale tutulur.
 3. Distant Horizons kuruluysa ufuk çizgisine bakılır.
 4. Ayar ekranlarında adların yerinde olduğuna bakılır.
+
+
+## 5. Yayınlama
+
+Sürüm yalnızca `version.properties` içinde durur. Yükseltince `CHANGELOG.md` dosyasına aynı numarayla bir bölüm yazılır.
+
+```powershell
+python tools/publish.py
+```
+
+Hiçbir şey göndermez, hangi dosyanın nereye hangi etiketlerle gideceğini gösterir. Asıl yayın iki yoldan biriyle yapılır:
+
+- **GitHub Actions:** `v1.2.1` gibi bir etiket gönderilir. Denetimlerden biri bile başarısız olursa hiçbir şey yayınlanmaz.
+- **Bu bilgisayar:** `.env.example`, `.env` adıyla kopyalanıp jetonlar yazılır, sonra `python tools/publish.py --build --publish` çalıştırılır.
+
+GitHub'da gereken gizli değerler: `MODRINTH_TOKEN`, `CURSEFORGE_TOKEN`, `MODRINTH_SHADER_ID`, `CURSEFORGE_SHADER_ID`. NeptuneAudio deposunda son ikisinin adı `MODRINTH_MOD_ID` ve `CURSEFORGE_MOD_ID` olur. `GITHUB_TOKEN` kendiliğinden gelir.
+
+GitHub'daki denetim GLSL derlemez, çünkü orada ekran kartı sürücüsü yoktur. Etiketten önce `compile.py`, `audit.py` ve `iris.py --all` bu bilgisayarda çalıştırılır.
