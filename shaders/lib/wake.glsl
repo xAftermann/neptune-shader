@@ -21,12 +21,12 @@ const float wakeSpeed = 3.0;
 
 // Pixels on one side of the square, 64 blocks from 1080 lines on
 int wakeSide() {
-    ivec2 room = ivec2(viewSize * 0.25) - 8;
+    ivec2 room = ivec2(screenSize * 0.25) - 8;
     return clamp(min(room.x, room.y) / 2 * 2, 16, 256);
 }
 
 ivec2 wakeCorner() {
-    return ivec2(viewSize * vec2(0.25, 0.75)) + 3;
+    return ivec2(screenSize * vec2(0.25, 0.75)) + 3;
 }
 
 // The grid in colortex7 belongs to the last frame until composite has written a new one
@@ -179,7 +179,7 @@ vec3 findWater(vec3 eye) {
                 found.xy = vec2(level, 1.0);
                 best = away;
             }
-        } else if (s.material < WATER && s.material != ENTITY && away < 1.4 && abs(scene.y - eye.y + 1.62) < 0.3) {
+        } else if (s.material < WATER && !isBeing(s.material) && away < 1.4 && abs(scene.y - eye.y + 1.62) < 0.3) {
             found.z = 1.0;
         }
     }

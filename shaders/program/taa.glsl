@@ -2,7 +2,9 @@
 // woldan wno91x xafterman xaeonn
 // Copyright 2026. All rights reserved.
 
-// Joins the last frames to one sharp picture without stairs on the edges, and adapts to the brightness like an eye
+// Joins the last frames to one sharp picture without stairs on the edges, and adapts to the brightness like an eye.
+// With RENDER_SCALE the frames are smaller than the screen. The jitter moves their pixels to other places every time, so
+// each frame knows some pixels of the screen well and others hardly, and only counts where it knows them.
 
 #include "/lib/common.glsl"
 #include "/lib/noise.glsl"
@@ -38,7 +40,7 @@ vec3 release(vec3 color, float exposure) {
 // Sharp filter for the old picture. Five soft lookups stand for the sixteen pixels of a Catmull-Rom curve,
 // the four corners have almost no weight and are left out.
 vec3 oldPicture(vec2 uv) {
-    vec2 place = uv * viewSize;
+    vec2 place = uv * screenSize;
     vec2 middle = floor(place - 0.5) + 0.5;
     vec2 f = place - middle;
     vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
@@ -46,9 +48,9 @@ vec3 oldPicture(vec2 uv) {
     vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f));
     vec2 w3 = f * f * (0.5 * f - 0.5);
     vec2 w12 = w1 + w2;
-    vec2 p0 = (middle - 1.0) * pixelSize;
-    vec2 p3 = (middle + 2.0) * pixelSize;
-    vec2 p12 = (middle + w2 / w12) * pixelSize;
+    vec2 p0 = (middle - 1.0) * screenPixel;
+    vec2 p3 = (middle + 2.0) * screenPixel;
+    vec2 p12 = (middle + w2 / w12) * screenPixel;
     vec4 sum = vec4(textureLod(colortex5, p12, 0.0).rgb, 1.0) * (w12.x * w12.y);
     sum += vec4(textureLod(colortex5, vec2(p0.x, p12.y), 0.0).rgb, 1.0) * (w0.x * w12.y);
     sum += vec4(textureLod(colortex5, vec2(p3.x, p12.y), 0.0).rgb, 1.0) * (w3.x * w12.y);
@@ -84,12 +86,15 @@ float adapt(float before) {
     float target = log2(0.058 + 0.097 * day) - average;
     target = clamp(target, EXPOSURE_MIN, EXPOSURE_MAX);
 #ifndef NETHER
-    if (isEyeInWater == 1) {
+    // Goes from one to the other with the height of the surface, a jump would make the picture pump at every stroke
+    vec2 dive = texelFetch(colortex7, lightTexel(12), 0).xy;
+    if (dive.x > 0.0) {
         // Bright shallows must not burn out, deep water and night dives stay readable. Night vision and the
         // conduit already lift the light, without a lower roof the blue would turn neon.
         float deep = 1.0 - day;
-        target = log2(0.050 + 0.080 * max(day, 0.35)) - average;
-        target = clamp(target, max(EXPOSURE_MIN, -2.5), min(EXPOSURE_MAX, mix(2.0, 3.2, deep) - 1.4 * nightVision));
+        float under = log2(0.050 + 0.080 * max(day, 0.35)) - average;
+        under = clamp(under, max(EXPOSURE_MIN, -2.5), min(EXPOSURE_MAX, mix(2.0, 3.2, deep) - 1.4 * nightVision));
+        target = mix(target, under, dive.x);
     }
 #endif
     if (!(before > 0.0)) {
@@ -98,6 +103,10 @@ float adapt(float before) {
     float old = log2(clamp(before, 0.001, 1000.0));
     // Getting used to light takes less time than getting used to the dark
     float speed = (target < old ? 2.2 : 1.1) * EXPOSURE_SPEED;
+#ifndef NETHER
+    // The splash itself says nothing about the light on the other side
+    speed *= 1.0 - 0.75 * dive.y;
+#endif
     // Blindness and darkness take the light away, an eye that adapts would bring it back
     if (target > old) {
         speed *= 1.0 - saturate(4.0 * max(blindness, darknessFactor));
@@ -110,13 +119,24 @@ float adapt(float before) {
 
 void main() {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
-    vec2 uv = gl_FragCoord.xy * pixelSize;
+    vec2 uv = gl_FragCoord.xy * screenPixel;
+    bool first = pixel == ivec2(0);
+    ivec2 border = ivec2(viewSize) - 1;
+#ifdef UPSCALE
+    // The same place in the small picture, without its jitter
+    vec2 place = (uv + 0.5 * taaOffset()) * viewSize;
+    pixel = clamp(ivec2(place), ivec2(0), border);
+#endif
     // At another place the eyes start over as well, without that the first frames would be white or black
     float memory = historyCut() ? 0.0 : texelFetch(colortex5, ivec2(0), 0).a;
+#ifdef UPSCALE
+    vec3 now = textureLod(colortex0, clamp(place, vec2(0.5), viewSize - 0.5) * screenPixel, 0.0).rgb;
+#else
     vec3 now = texelFetch(colortex0, pixel, 0).rgb;
+#endif
     Spot solid = readSpot(pixel, false);
     // Pixel zero keeps the exposure instead of a distance
-    float last = pixel == ivec2(0) ? adapt(memory) : solid.away;
+    float last = first ? adapt(memory) : solid.away;
     result = vec4(now, last);
 
 #ifdef TAA
@@ -130,7 +150,9 @@ void main() {
         vec3 middle = vec3(0.0);
         ivec2 closest = pixel;
         float least = 1.0;
-        ivec2 border = ivec2(viewSize) - 1;
+#ifdef UPSCALE
+        float known = 0.0;
+#endif
         for (int y = -1; y <= 1; y++) {
             for (int x = -1; x <= 1; x++) {
                 ivec2 other = clamp(pixel + ivec2(x, y), ivec2(0), border);
@@ -139,7 +161,15 @@ void main() {
                 squares += color * color;
                 low = min(low, color);
                 high = max(high, color);
+#ifdef UPSCALE
+                // Counted in pixels of the screen
+                vec2 gap = (vec2(pixel + ivec2(x, y)) + 0.5 - place) / renderShare;
+                float weight = exp(-2.3 * dot(gap, gap));
+                middle += color * weight;
+                known += weight;
+#else
                 middle = x == 0 && y == 0 ? color : middle;
+#endif
                 float depth = texelFetch(depthtex0, other, 0).r;
                 if (depth < least) {
                     least = depth;
@@ -147,6 +177,9 @@ void main() {
                 }
             }
         }
+#ifdef UPSCALE
+        middle /= known;
+#endif
         Spot spot = readSpot(closest, true);
         vec2 before = spot.sky ? historyUvSky(normalize(spot.scene)) : historyUv(spot.scene);
         // The hand moves with the camera
@@ -155,7 +188,7 @@ void main() {
         if (before == saturate(before)) {
             vec3 average = sum / 9.0;
             vec3 spread = sqrt(max(squares / 9.0 - average * average, 0.0));
-            float motion = length((before - uv) * viewSize);
+            float motion = length((before - uv) * screenSize);
             // Moving pictures allow less of the past
             spread *= mix(1.35, 0.95, saturate(motion * 0.5));
             vec3 boxLow = max(low, average - spread);
@@ -169,9 +202,17 @@ void main() {
             float outside = highest(abs(away) / room);
             old = outside > 1.0 ? center + away / outside : old;
 
+#ifdef UPSCALE
+            float share = mix(0.10, 0.20, saturate(motion * 0.2)) * min(known, 1.0);
+#else
             float share = mix(0.065, 0.12, saturate(motion * 0.2));
+#endif
+            // Right after the eye went through the surface the old pictures show another world
+            share = max(share, 0.55 * texelFetch(colortex7, lightTexel(12), 0).y);
+#ifndef UPSCALE
             // Text does not tremble with the camera and needs no help, so it may not smear
             share = unpackSurface(texelFetch(colortex2, pixel, 0)).material == TEXT ? 0.5 : share;
+#endif
             result.rgb = release(mix(old, middle, share), exposure);
         }
     }

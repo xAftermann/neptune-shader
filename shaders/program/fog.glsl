@@ -30,6 +30,9 @@
 flat out float portal;
 flat out float whole;
 flat out vec3 mood;   // wet ground, focus, eyes used to the water
+flat out vec3 dive;   // how far under water, just went through the surface, below it
+flat out vec4 sea;    // water color
+flat out float fallen; // snow on everything
 
 // Moves a stored number towards its goal. All steps are multiples of grain, which half floats keep exactly,
 // and an even pattern over the frames makes the small ones of a fast computer add up to the right speed.
@@ -40,7 +43,8 @@ float settle(float value, float goal, float amount, float grain, int seed) {
 }
 
 // Ground gets wet within 8 seconds and dries in 28. A jump inside of the same world changes nothing about that.
-// Under water the eyes need about twelve seconds to see far, one breath of air takes it all away again.
+// Under water the eyes need about twelve seconds to see far. A breath of air takes three seconds to undo that, so the
+// water does not change its thickness every time the head comes out for a moment.
 vec3 nextMood(bool cut) {
     vec4 old = texelFetch(colortex7, lightTexel(11), 0);
     float time = min(frameTime, 0.1);
@@ -67,11 +71,45 @@ vec3 nextMood(bool cut) {
 #endif
     float used = 0.0;
 #ifdef UNDERWATER_EYE_ADAPTATION
-    if (isEyeInWater == 1 && known && !cut) {
-        used = saturate(settle(old.z, 1.0, time / 12.0, 1.0 / 1024.0, 55));
+    if (known && !cut) {
+        bool under = isEyeInWater == 1;
+        used = saturate(settle(old.z, under ? 1.0 : 0.0, time / (under ? 12.0 : 3.0), 1.0 / 1024.0, 55));
     }
 #endif
     return vec3(wet, focus, used);
+}
+
+// Snow needs a hundred seconds to cover the land and more than twice as long to melt
+float nextSnow() {
+    vec4 old = texelFetch(colortex7, lightTexel(14), 0);
+    float goal = rainStrength * step(0.5, biomeSnow);
+    if (old.w < 0.5 || historyOld()) {
+        return floor(goal * 1024.0) / 1024.0;
+    }
+    float time = min(frameTime, 0.1);
+    return saturate(settle(old.x, goal, time / (goal > old.x ? 100.0 : 240.0), 1.0 / 2048.0, 58));
+}
+
+// The game only says above or below. While the surface is close its real height takes over, and the number follows
+// within a tenth of a second, so nothing that reads it can jump.
+void nextDive(bool cut) {
+    vec4 old = texelFetch(colortex7, lightTexel(12), 0);
+    vec4 tint = texelFetch(colortex7, lightTexel(13), 0);
+    float time = min(frameTime, 0.1);
+    bool known = old.w > 0.5 && !cut;
+    bool under = isEyeInWater == 1;
+    float goal = waterline < 999.0 ? smoothstep(-0.12, 0.12, waterline) : under ? 1.0 : 0.0;
+    dive = vec3(goal, 0.0, under ? 1.0 : 0.0);
+    if (known) {
+        dive.x = saturate(settle(old.x, goal, abs(goal - old.x) * (1.0 - exp(-10.0 * time)), 1.0 / 1024.0, 56));
+        dive.y = (old.z > 0.5) != under ? 1.0 : saturate(settle(old.y, 0.0, time / 0.35, 1.0 / 512.0, 57));
+    }
+    known = known && tint.a > 0.5;
+    sea = vec4(known ? tint.rgb : vec3(0.050, 0.181, 0.776), known || under ? 1.0 : 0.0);
+    if (under) {
+        vec3 now = gameTint();
+        sea.rgb = known ? mix(tint.rgb, now, 1.0 - exp(-4.0 * time)) : now;
+    }
 }
 
 void main() {
@@ -82,6 +120,8 @@ void main() {
     bool cut = historyCut();
     whole = cut ? 0.0 : 1.0;
     mood = nextMood(cut);
+    nextDive(cut);
+    fallen = nextSnow();
 #if INTERACTIVE_WATER_PHYSICS > 0
     prepareWake(cut);
 #endif
@@ -92,8 +132,35 @@ void main() {
 flat in float portal;
 flat in float whole;
 flat in vec3 mood;
+flat in vec3 dive;
+flat in vec4 sea;
+flat in float fallen;
 
 layout(location = 0) out vec4 result;
+
+#if defined FOREST_LIGHT && defined OVERWORLD && !defined MODDED
+// Shafts of sun between the leaves. The fog walks in long steps that fly past a gap in a crown, this walks the next
+// blocks in short ones. Comes back as light in front of the pixel, brightest when the sun stands before the eye.
+vec3 leafShafts(vec3 direction, float limit, KeyLight key, float noise) {
+    float canopy = underCanopy() * (1.0 - rainStrength) * step(sunAngle, 0.5);
+    if (canopy <= 0.01) {
+        return vec3(0.0);
+    }
+    float reach = min(limit, 22.0);
+    vec3 start = sceneToShadow(vec3(0.0));
+    vec3 stride = sceneToShadow(direction * reach) - start;
+    float lit = 0.0;
+    const int count = 14;
+    for (int i = 0; i < count; i++) {
+        lit += luminance(quickShadow(start + stride * ((float(i) + noise) / float(count))).rgb);
+    }
+    // A ray through open air shows no shaft, only one that crosses shade and light. Without this the whole view
+    // toward the sun would turn milky.
+    float share = lit / float(count);
+    float toward = sqr(sqr(saturate(0.5 + 0.5 * dot(direction, key.direction))));
+    return key.color * (share * reach * smoothstep(0.95, 0.35, share) * (0.0014 + 0.0095 * toward) * canopy);
+}
+#endif
 
 vec4 fogPicture(ivec2 low) {
     ivec2 pixel = fullPixel(low);
@@ -105,13 +172,18 @@ vec4 fogPicture(ivec2 low) {
     // The sky is not a place, its ray only has a direction
     vec3 scene = end.sky ? normalize(end.scene) * 2.0 * max(far, 256.0) : end.scene;
     vec4 fog = renderFog(scene, end.sky, frameKey(), frameSky(cameraPosition, vec3(0.0)), noise);
+#if defined FOREST_LIGHT && defined OVERWORLD && !defined MODDED
+    if (!sunken && isEyeInWater == 0) {
+        fog.rgb += leafShafts(normalize(end.scene), end.sky ? 400.0 : end.away, frameKey(), noise);
+    }
+#endif
 #ifndef NETHER
-    if (sunken && isEyeInWater == 1 && !end.sky) {
+    if (sunken && !end.sky) {
         // Sea lanterns, conduits, magma and glow lichen light up the water around them, only the next blocks
         // before the lamp count
         Water water = waterAround();
         float level = unpackSurface(texelFetch(colortex2, pixel, 0)).light.x;
-        vec3 lamp = lampColor((vec2(pixel) + 0.5) * pixelSize) * (lampFalloff(level) * lampPower);
+        vec3 lamp = lampColor((vec2(pixel) + 0.5) * pixelSize, end.scene, vec3(0.0)) * (lampFalloff(level) * lampPower);
         fog.rgb += lamp * water.glow * pathSum(water.loss, sunkenPath(min(end.away, 12.0))) * 2.5;
     }
 #endif
@@ -121,8 +193,9 @@ vec4 fogPicture(ivec2 low) {
     if (water) {
         solid = readSpot(pixel, false);
     }
-    // At the water line both kinds of fog change places too fast for a memory
-    if (waterline > 999.0 && remembered(solid, before)) {
+    // At the water line both kinds of fog change places too fast for a memory, and right after a dive the old picture
+    // still shows the fog of the air
+    if (waterline > 999.0 && dive.y < 0.99 && remembered(solid, before)) {
         // A soft lookup would mix the fog of the sky into the edge of a block
         vec4 old = texelFetch(colortex7, ivec2(fogUv(before) * vec2(textureSize(colortex7, 0))), 0);
         fog = mix(old, fog, 0.14);
@@ -206,6 +279,12 @@ vec4 rememberBody(int index) {
     if (index == 11) {
         return vec4(mood, 1.0);
     }
+    if (index == 14) {
+        return vec4(fallen, 0.0, 0.0, 1.0);
+    }
+    if (index > 11) {
+        return index == 12 ? vec4(dive, 1.0) : sea;
+    }
     if (index < 8) {
         vec4 lens = rememberLens(index - 6, portal, waterline < 999.0, whole > 0.5);
 #if INTERACTIVE_WATER_PHYSICS > 0
@@ -225,20 +304,31 @@ void main() {
     vec2 size = vec2(textureSize(colortex7, 0));
     vec2 part = gl_FragCoord.xy / size;
     if (part.y < 0.5) {
+#ifdef UPSCALE
+        result = vec4(0.0, 0.0, 0.0, 1.0);
+        if (all(lessThan(gl_FragCoord.xy, 0.5 * viewSize))) {
+            result = fogPicture(pixel);
+        }
+#else
         result = fogPicture(pixel);
+#endif
     } else if (part.y < 0.75) {
         result = skyPicture(pixel);
     } else if (part.x < 0.5) {
         result = lampPicture(pixel);
     } else {
         ivec2 index = pixel - lightTexel(0);
-        bool inside = index.y == 0 && index.x >= 0 && index.x < 12;
+        bool inside = index.y == 0 && index.x >= 0 && index.x < 32;
         SkyLight sky = SkyLight(frameAverage, frameSlopeX, frameSlopeY, frameSlopeZ);
         result = vec4(0.0);
         if (inside && index.x < 6) {
             result = vec4(storeLight(frameKey(), sky, index.x), 1.0);
-        } else if (inside) {
+        } else if (inside && index.x < 15) {
             result = rememberBody(index.x);
+#if defined OVERWORLD && !defined MODDED
+        } else if (inside) {
+            result = storeSky(index.x - 15);
+#endif
         }
 #if INTERACTIVE_WATER_PHYSICS == 2
         ivec2 cell = pixel - wakeCorner();

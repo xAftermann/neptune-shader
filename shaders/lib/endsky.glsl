@@ -362,7 +362,7 @@ vec3 endSky(vec3 direction, float pixelAngle, int octaves, bool stars) {
 
 // Full detail for the pixels of the sky. There are no clouds in the End, the second argument is for the Overworld.
 vec3 renderSky(vec3 direction, vec4 clouds, vec2 noise) {
-    float pixelAngle = 2.0 / (gbufferProjection[1].y * viewHeight);
+    float pixelAngle = 2.0 / (gbufferProjection[1].y * viewSize.y);
     return hideSteps(endSky(direction, pixelAngle, NEBULA_DETAIL, true), noise.x);
 }
 

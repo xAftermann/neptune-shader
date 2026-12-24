@@ -15,7 +15,7 @@ void main() {
     uv = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     vec3 scene = transform(gbufferModelViewInverse, (gl_ModelViewMatrix * gl_Vertex).xyz);
     gl_Position = gl_ProjectionMatrix * vec4(sceneToView(scene), 1.0);
-    gl_Position.xy += taaOffset() * gl_Position.w;
+    gl_Position = jittered(gl_Position);
 }
 
 #else
@@ -28,7 +28,8 @@ layout(location = 0) out vec4 outScene;
 layout(location = 1) out vec4 outColor;
 
 void main() {
-    vec4 color = texture(gtexture, uv);
+    stayInside();
+    vec4 color = texture(gtexture, uv, textureBias);
     if (color.a < 0.1) {
         discard;
     }

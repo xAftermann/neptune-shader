@@ -10,7 +10,7 @@
     python tools/publish.py --only fabric-1.21   only files whose target has one of these names (mod)
     python tools/publish.py --check [--tag v1.2.0]  only checks version.properties, CHANGELOG.md and the tag
 
-Both repositories hold the same copy of this file. Tokens and project ids come from the environment or from .env, see
+Every repository holds the same copy of this file. Tokens and project ids come from the environment or from .env, see
 .env.example. GitHub goes through the gh program and its own login. What is already online is left out, so a run that
 broke off can be started again. Only the Python standard library is needed."""
 import argparse
@@ -72,7 +72,8 @@ def notes(version):
     found = re.search(rf"^## \[?{re.escape(version)}\]?(?: - [\d-]+)?[ \t]*\n(.*?)(?=^## |\Z)", log, re.M | re.S)
     if not found or not found[1].strip():
         sys.exit(f"CHANGELOG.md içinde {version} bölümü yok")
-    return found[1].strip()
+    invite = CENTRAL.get("discord")
+    return found[1].strip() + (f"\n\nQuestions, bugs and ideas: {invite}" if invite else "")
 
 
 def channel(version):
@@ -96,7 +97,7 @@ def files(version, only):
         span = low if low == high else f"{low}–{high}"
         labels = [loader] + ["quilt"] * (loader == "fabric" and CENTRAL.get("quilt") == "true")
         number = buildmod.version(target)
-        out.append({"id": name, "path": DIST / f"NeptuneAudio-{number}.jar", "title": f"NeptuneAudio {version} ({LABELS[loader]} {span})",
+        out.append({"id": name, "path": DIST / f"{CENTRAL['name']}-{number}.jar", "title": f"{CENTRAL['name']} {version} ({LABELS[loader]} {span})",
                     "number": number, "loaders": labels, "games": games[games.index(low):games.index(high) + 1]})
     if not out:
         sys.exit("--only hiçbir hedefe uymuyor")
@@ -107,7 +108,7 @@ def build():
     """Everything a release needs, the same steps as on GitHub."""
     python = [sys.executable, "-B"]
     if CENTRAL["kind"] == "shader":
-        steps = [[*python, "tools/entries.py", "--check"], [*python, "tools/check.py"], [*python, "tools/pack.py"]]
+        steps = [[*python, "tools/entries.py", "--check"], [*python, "tools/check.py"], [*python, "tools/checkbridge.py"], [*python, "tools/pack.py"]]
     else:
         gradle = [str(ROOT / "gradlew.bat")] if os.name == "nt" else ["sh", "gradlew"]
         steps = [[*gradle, "test", "--no-daemon"], [*python, "tools/buildmod.py"], [*python, "tools/checkmod.py"]]

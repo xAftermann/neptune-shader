@@ -29,17 +29,36 @@ public class IrisPatch {
         return JcppProcessor.glslPreprocessSource(Files.readString(in.resolve(world).resolve(file)), new ArrayList<>());
     }
 
+    // Only a few programs have a geometry shader
+    static String geometry(String world, String name) throws Exception {
+        return Files.exists(in.resolve(world).resolve(name + ".gsh")) ? source(world, name + ".gsh") : null;
+    }
+
     static void patch(String world, String name, Job job) {
         try {
             Map<PatchShaderType, String> result = job.run();
             Path folder = Files.createDirectories(out.resolve(world));
             Files.writeString(folder.resolve(name + ".vsh"), result.get(PatchShaderType.VERTEX));
+            if (result.get(PatchShaderType.GEOMETRY) != null) {
+                Files.writeString(folder.resolve(name + ".gsh"), result.get(PatchShaderType.GEOMETRY));
+            }
             Files.writeString(folder.resolve(name + ".fsh"), result.get(PatchShaderType.FRAGMENT));
             done++;
         } catch (Throwable error) {
             while (error.getCause() != null) {
                 error = error.getCause();
             }
+            failed++;
+            System.out.println("PATCH " + world + "/" + name + ": " + error);
+        }
+    }
+
+    static void patchCompute(String world, String name) {
+        try {
+            String result = TransformPatcher.patchCompute(name, source(world, name + ".csh"), TextureStage.SHADOWCOMP, new Object2ObjectOpenHashMap<>());
+            Files.writeString(Files.createDirectories(out.resolve(world)).resolve(name + ".csh"), result);
+            done++;
+        } catch (Throwable error) {
             failed++;
             System.out.println("PATCH " + world + "/" + name + ": " + error);
         }
@@ -79,8 +98,11 @@ public class IrisPatch {
                 var inputs = new ShaderAttributeInputs(key.getVertexFormat(), false, lines, kind.contains("GLINT"),
                     kind.contains("TEXT"), false);
                 patch(world, name + "-" + kind.toLowerCase(Locale.ROOT).replace('_', '-'), () -> TransformPatcher.patchVanilla(kind,
-                    source(world, name + ".vsh"), null, null, null, source(world, name + ".fsh"), key.getAlphaTest(), lines, false, inputs,
+                    source(world, name + ".vsh"), geometry(world, name), null, null, source(world, name + ".fsh"), key.getAlphaTest(), lines, false, inputs,
                     new Object2ObjectOpenHashMap<>()));
+            }
+            if (Files.exists(in.resolve(world).resolve("shadowcomp.csh"))) {
+                patchCompute(world, "shadowcomp");
             }
             for (String name : names) {
                 if (name.matches("(composite|deferred)\\d*|final")) {

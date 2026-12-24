@@ -7,6 +7,7 @@
 #define FRAGMENT
 #define ENTITIES
 #define SEETHROUGH
+#define GROWING
 
 #if defined IS_IRIS && MC_VERSION >= 11800
 /* DRAWBUFFERS:42 */

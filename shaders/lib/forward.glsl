@@ -93,7 +93,7 @@ vec3 frameShadow(vec3 scene, KeyLight key, float level) {
 }
 
 vec3 frameLamps(float level, vec3 world) {
-    vec3 hue = lampColor(gl_FragCoord.xy * pixelSize);
+    vec3 hue = lampColor(gl_FragCoord.xy * pixelSize, world - cameraPosition, vec3(0.0));
     return hue * (lampFalloff(level) * flameFlicker(world, hue));
 }
 

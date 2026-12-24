@@ -39,7 +39,7 @@ void main() {
 layout(location = 0) out vec4 result;
 
 vec3 pictureAt(ivec2 pixel) {
-    return texelFetch(colortex2, clamp(pixel, ivec2(0), ivec2(viewSize) - 1), 0).rgb;
+    return texelFetch(colortex2, clamp(pixel, ivec2(0), ivec2(screenSize) - 1), 0).rgb;
 }
 
 void main() {

@@ -123,36 +123,50 @@ vec3 unpackTint(vec4 data) {
 // left half above it. The half texel border keeps the bilinear filter from mixing neighbors.
 // The right half keeps the light of the frame, one texel per color.
 
+// Where the drawn corner lies in a buffer of half width and height, the filter stays inside of it
+vec2 halfCorner(vec2 uv) {
+#ifdef UPSCALE
+    return clamp(uv, pixelSize, 1.0 - pixelSize) * renderShare;
+#else
+    return uv;
+#endif
+}
+
 vec2 fogUv(vec2 uv) {
-    return vec2(uv.x, clamp(uv.y * 0.5, 0.0, 0.5 - 0.5 * pixelSize.y));
+    uv = halfCorner(uv);
+    return vec2(uv.x, clamp(uv.y * 0.5, 0.0, 0.5 - 0.5 * screenPixel.y));
 }
 
 vec2 glowUv(vec2 uv) {
     vec2 spot = vec2(uv.x * 0.5, 0.75 + uv.y * 0.25);
-    return vec2(min(spot.x, 0.5 - pixelSize.x), max(spot.y, 0.75 + 0.5 * pixelSize.y));
+    return vec2(min(spot.x, 0.5 - screenPixel.x), max(spot.y, 0.75 + 0.5 * screenPixel.y));
 }
 
-// 0 to 5 light, 6 and 7 lens, 8 to 10 player and waves, 11 wet ground and focus.
+// 0 to 5 light, 6 and 7 lens, 8 to 10 player and waves, 11 wet ground and focus, 12 and 13 the way through the surface
+// (12: x how far the eye is under water, y 1 to 0 after it went through, z 1 below. 13: water color of the last dive), 14 fallen snow,
+// 15 to 31 the clear sky in 16 directions and the sun it belongs to.
 // The second line from the top, the rest of this corner belongs to the waves of wake.glsl
 ivec2 lightTexel(int index) {
-    return ivec2(int(viewSize.x * 0.25) + 4 + index, int(viewSize.y) - 2);
+    return ivec2(int(screenSize.x * 0.25) + 4 + index, int(screenSize.y) - 2);
 }
 
 // colortex6 holds clouds and occlusion. With SSGI it is twice as high, the bounced light lies above them.
 vec2 openUv(vec2 uv) {
+    uv = halfCorner(uv);
 #ifdef SSGI
-    return vec2(uv.x, clamp(uv.y * 0.5, 0.0, 0.5 - 0.5 * pixelSize.y));
+    return vec2(uv.x, clamp(uv.y * 0.5, 0.0, 0.5 - 0.5 * screenPixel.y));
 #else
     return uv;
 #endif
 }
 
 vec2 bounceUv(vec2 uv) {
-    return vec2(uv.x, max(0.5 + uv.y * 0.5, 0.5 + 0.5 * pixelSize.y));
+    uv = halfCorner(uv);
+    return vec2(uv.x, max(0.5 + uv.y * 0.5, 0.5 + 0.5 * screenPixel.y));
 }
 
 ivec2 bounceCorner() {
-    return ivec2(0, int(viewSize.y * 0.5));
+    return ivec2(0, int(screenSize.y * 0.5));
 }
 
 // 70 percent of the rows look up. They are dense at the horizon and wide at the zenith.
@@ -161,8 +175,8 @@ vec2 skyUv(vec3 direction) {
     float row = (sqrt(0.16 + 2.4 * abs(height)) - 0.4) / 1.2;
     row = height < 0.0 ? 0.3 - 0.3 * row : 0.3 + 0.7 * row;
     // The first and the last column hold the same direction, so there is no seam
-    float column = (fastAtan(direction.z, direction.x) / TAU + 0.5) * (1.0 - 2.0 * pixelSize.x) + pixelSize.x;
-    return vec2(column, clamp(0.5 + 0.25 * row, 0.5 + 0.5 * pixelSize.y, 0.75 - 0.5 * pixelSize.y));
+    float column = (fastAtan(direction.z, direction.x) / TAU + 0.5) * (1.0 - 2.0 * screenPixel.x) + screenPixel.x;
+    return vec2(column, clamp(0.5 + 0.25 * row, 0.5 + 0.5 * screenPixel.y, 0.75 - 0.5 * screenPixel.y));
 }
 
 // Direction of a pixel in the panorama, spot runs from 0 to 1 over that part of the buffer
@@ -170,6 +184,6 @@ vec3 skyUvDirection(vec2 spot) {
     float row = spot.y < 0.3 ? (0.3 - spot.y) / 0.3 : (spot.y - 0.3) / 0.7;
     float height = row * (0.4 + 0.6 * row) * 0.5 * PI;
     height = spot.y < 0.3 ? -height : height;
-    float angle = ((spot.x - pixelSize.x) / (1.0 - 2.0 * pixelSize.x) - 0.5) * TAU;
+    float angle = ((spot.x - screenPixel.x) / (1.0 - 2.0 * screenPixel.x) - 0.5) * TAU;
     return vec3(cos(height) * cos(angle), sin(height), cos(height) * sin(angle));
 }

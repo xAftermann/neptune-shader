@@ -5,6 +5,8 @@
 // Everything between the camera and the pixel: haze, morning mist, rain, smoke, water and the light that shines
 // through them. Needs all other libraries, made for half resolution.
 
+#include "/lib/storm.glsl"
+
 #ifdef VOLUMETRIC_LIGHT
 const int fogSteps = VOLUMETRIC_STEPS;
 #else
@@ -57,7 +59,10 @@ float sunbeams(vec2 spot) {
 
 // Only the light. Red gets lost faster than blue, so one number is not enough for the background: applyFog does it.
 vec4 waterFog(vec3 direction, float away, KeyLight key, SkyLight around, float noise) {
-    Water water = waterAround();
+    Water top;
+    Water bottom;
+    waterLayers(top, bottom);
+    Water water = mixWater(top, bottom, haloclineShare(vec3(0.0), direction, min(away, 64.0)));
     vec3 light = sunkenLight(key.direction);
     // The clear blocks around the eye make the way longer before nothing comes through any more
     float reach = min(away, 0.8 * sunkenNear + 4.0 / lowest(water.loss));
@@ -80,6 +85,9 @@ vec4 waterFog(vec3 direction, float away, KeyLight key, SkyLight around, float n
         float at = x.x * reach;
         vec3 scene = direction * at;
         float below = max(depth - scene.y, 0.0);
+        // Water at this point, and the average of everything before it
+        Water here = mixWater(top, bottom, haloclineShare(scene, direction, 0.0));
+        vec3 loss = mix(top.loss, bottom.loss, haloclineShare(vec3(0.0), direction, at));
 #ifdef UNDERWATER_GODRAYS
         vec4 shadow = fogShadow(start + stride * x.x, outside);
 #else
@@ -87,17 +95,17 @@ vec4 waterFog(vec3 direction, float away, KeyLight key, SkyLight around, float n
 #endif
         // The shadow map knows the way through the water, without it the sky light gives a rough idea
         float above = shadow.a > 0.0 ? shadow.a : below / light.y;
-        vec3 direct = sun * shadow.rgb * exp(-water.loss * above);
+        vec3 direct = sun * shadow.rgb * exp(-here.loss * above);
 #if defined VOLUMETRIC_LIGHT && defined UNDERWATER_GODRAYS
         direct *= sunbeams(scene.xz + cameraPosition.xz + light.xz * above);
 #endif
-        direct += soft * exp(-water.loss * (1.15 * below)) + abyss;
+        direct += soft * exp(-here.loss * (1.15 * below)) + abyss;
         // The blocks close to the eye count less, the same way applyFog counts them
-        vec3 keep = exp(-water.loss * (x.y * reach * sunkenWeight(at)));
-        sum += direct * exp(-water.loss * sunkenPath(at)) * (1.0 - keep) / water.loss;
+        vec3 keep = exp(-here.loss * (x.y * reach * sunkenWeight(at)));
+        sum += direct * here.glow * exp(-loss * sunkenPath(at)) * (1.0 - keep) / here.loss;
     }
     // Night vision lifts the light a second time, the haze must not glow neon blue then
-    return vec4(sum * water.glow * (2.0 - 0.6 * nightVision), 1.0);
+    return vec4(sum * (2.0 - 0.6 * nightVision), 1.0);
 }
 
 #endif
@@ -183,6 +191,9 @@ vec4 airFog(vec3 direction, float away, bool sky, KeyLight key, SkyLight around,
     horizon *= mix(vec3(1.0), vec3(1.16, 0.97, 0.70), min(0.85 * dust, 1.0));
     horizon *= mix(vec3(1.0), vec3(0.86, 1.03, 0.88), min(0.60 * damp, 1.0));
     // The deep dark lies under the rock, its gloom comes from the spores of the sculk
+    vec2 storm = stormForce();
+    float blow = 0.044 * STORM_STRENGTH * max(storm.x, storm.y);
+    vec3 grit = mix(vec3(1.0), vec3(1.08, 0.70, 0.38), storm.x);
     float gloom = 0.016 * BIOME_FOG * biomeDeep;
     float time = frameTimeCounter * 256.0 / 3600.0;
     float cosine = dot(direction, key.direction);
@@ -207,16 +218,38 @@ vec4 airFog(vec3 direction, float away, bool sky, KeyLight key, SkyLight around,
         light *= highest(light) > 0.0 ? cloudShadow(world, key.direction) : 1.0;
         // No haze in caves. Where the sun shines in, there is an opening.
         vec2 density = airDensity(world, amount) * max(level, highest(light));
+        float sand = blow > 0.0 ? blow * stormGust(world, time) * exp(-max(world.y - 62.0, 0.0) / 60.0) * level : 0.0;
         float murk = gloom > 0.0 ? gloom * (0.4 + 1.2 * valueNoise(world * 0.07 + vec3(time, 0.0, 2.0 * time))) : 0.0;
-        float loss = density.x + density.y + murk;
+        float loss = density.x + density.y + murk + sand;
         float keep = exp(-loss * x.y);
         vec3 color = horizon * (1.0 - share + share * light) * density.x + (around.average + sun * light) * density.y;
         color += vec3(0.0009, 0.0042, 0.0050) * murk;
+        color += grit * (around.average * 0.9 + sun * light * 0.5) * sand;
         sum += color * (through * (1.0 - keep) / max(loss, 1e-7));
         sum += beam * light * (through * x.y * exp(-0.008 * x.x * reach));
         through *= keep;
         lit += luminance(light) * x.y / reach;
     }
+
+#if defined LAMP_FIELD && defined WATERFALLS
+    // Fine drops over the foot of a waterfall. They are few blocks wide, so they get short steps of their own.
+    float wet = 0.0;
+    float span = min(away, 36.0);
+    vec3 mist = vec3(0.0);
+    for (int i = 0; i < 10; i++) {
+        vec2 x = vec2((float(i) + noise) * 0.1, 0.1) * span;
+        float drops = sprayAt(direction * x.x);
+        if (drops > 0.004) {
+            vec3 world = cameraPosition + direction * x.x;
+            drops *= 0.45 + 1.1 * valueNoise(world * 0.9 + vec3(3.0 * time, -9.0 * time, 2.0 * time));
+            mist += (around.average * open + sun * 0.35 * fogShadow(start + stride * (x.x / reach), level).rgb * open)
+                  * (drops * x.y * exp(-wet));
+            wet += 0.30 * drops * x.y;
+        }
+    }
+    sum = sum * exp(-wet) + 0.30 * mist;
+    through *= exp(-wet);
+#endif
 
 #ifdef POST_RAIN_RAINBOW
 #ifndef MODDED
@@ -336,10 +369,10 @@ vec4 renderFog(vec3 scene, bool sky, KeyLight key, SkyLight around, float noise)
 }
 
 // Puts the finished fog in front of a pixel
-vec3 applyFog(vec3 color, vec4 fog, float away) {
+vec3 applyFog(vec3 color, vec4 fog, vec3 direction, float away) {
     vec3 keep = vec3(fog.a);
     if (sunken) {
-        keep *= waterClear(waterAround(), sunkenPath(away));
+        keep *= waterClear(waterAlong(direction, away), sunkenPath(away));
     }
     return color * keep + fog.rgb;
 }

@@ -24,7 +24,7 @@
 #ifdef VERTEX
 
 void main() {
-    gl_Position = vec4(gl_MultiTexCoord0.xy * 2.0 - 1.0, 0.0, 1.0);
+    gl_Position = cornerQuad(gl_MultiTexCoord0.xy);
     prepareForward();
 }
 
@@ -144,6 +144,32 @@ vec3 sandRipples(vec3 world, vec3 normal, float wide) {
     return normalize(normal + vec3(tilt.x, 0.0, tilt.y) * fade);
 }
 
+// Waves keep the lowest half block of a shore dark and shiny. The level is that of the sea or of the water the player was in
+// last. Most blocks at this height stand far from any water, so the shadow map has to show some within a block around.
+float tideMark(vec3 scene, vec3 world, Surface s) {
+#if defined SHORELINE_FOAM && defined COLORED_SHADOWS && !defined END
+    vec2 last = texelFetch(colortex7, lightTexel(7), 0).yz;
+    float level = last.y > 0.0 && abs(world.y - last.x) < 1.0 ? last.x : 62.8888889;
+    float gap = world.y - level;
+    if (gap < -0.02 || gap > 0.60 || s.light.y < 0.2 || s.material > SOFT || dot(scene, scene) > 64.0 * 64.0) {
+        return 0.0;
+    }
+    float band = smoothstep(0.55, 0.28, gap + 0.22 * (valueNoise(world.xz * 1.7) - 0.5));
+    if (band <= 0.0) {
+        return 0.0;
+    }
+    float wet = 0.0;
+    for (int i = 0; i < 4; i++) {
+        vec2 side = (i < 2 ? vec2(0.8, 0.0) : vec2(0.0, 0.8)) * ((i & 1) == 0 ? 1.0 : -1.0);
+        vec3 clip = sceneToShadow(scene + vec3(side.x, -gap - 0.30, side.y));
+        wet = max(wet, highest(abs(clip)) < 1.0 && quickShadow(clip).a > 0.05 ? 1.0 : 0.0);
+    }
+    return band * wet;
+#else
+    return 0.0;
+#endif
+}
+
 // What only water does to plants and mobs: leaves glow emerald with the light behind them, wet skin and
 // scales get a turquoise white rim with a faint shimmer of colors
 vec3 sunkenTouch(Surface s, Material m, vec3 v, KeyLight key, Shadow shadow, vec3 world) {
@@ -151,7 +177,7 @@ vec3 sunkenTouch(Surface s, Material m, vec3 v, KeyLight key, Shadow shadow, vec
         float through = 0.5 + 0.5 * saturate(-dot(s.flatNormal, key.direction));
         return key.color * shadow.light * m.albedo * vec3(0.20, 0.55, 0.38) * (0.6 * through * m.subsurface);
     }
-    if (s.material == ENTITY) {
+    if (isBeing(s.material)) {
         float nv = saturate(dot(s.normal, v));
         float rim = pow5(1.0 - nv);
         vec3 shimmer = 0.5 + 0.5 * cos(TAU * (vec3(0.0, 0.33, 0.67) + 2.0 * nv));
@@ -205,7 +231,13 @@ void main() {
         vec3 v = -direction;
         float wide = pixelWidth(length(spot.scene), abs(dot(s.flatNormal, v)));
         Material m = readMaterial(texelFetch(colortex3, pixel, 0), toLinear(base.rgb));
-        soak(s, m, world, wide);
+        float white = soak(s, m, world, wide);
+#ifndef NETHER
+        float tide = spot.lod ? 0.0 : tideMark(spot.scene, world, s);
+        if (tide > 0.0) {
+            addWater(m, 0.85 * tide, 0.0);
+        }
+#endif
 
         KeyLight key = frameKey();
         Shadow shadow = sunShadow(spot, s, m, key, world, wide, base.a, noise);
@@ -214,13 +246,13 @@ void main() {
         if (wet && m.porosity > 0.55 && s.flatNormal.y > 0.9 && !spot.lod) {
             s.normal = sandRipples(world, s.normal, wide);
         }
-        if (wet && s.material == ENTITY) {
+        if (wet && isBeing(s.material)) {
             // Wet bodies shine
             m.roughness *= 0.6;
             m.alpha = m.roughness * m.roughness;
         }
 #endif
-        vec3 lamps = lampColor(uv);
+        vec3 lamps = lampColor(uv, spot.scene, s.flatNormal);
         lamps *= lampFalloff(s.light.x) * flameFlicker(world, lamps);
         // Portals and crying obsidian flicker, no other lamp has this violet
         float violet = saturate(1.6 * (min(lamps.r * 2.0, lamps.b) - 2.0 * lamps.g) / max(highest(lamps), 1e-5));
@@ -246,11 +278,11 @@ void main() {
 #endif
 #ifndef NETHER
         // Snow and solid ice, told apart by the light that they let through
-        bool snow = s.material == SOFT && m.subsurface > 0.55;
+        bool snow = white > 0.6 || (s.material == SOFT && m.subsurface > 0.55);
         bool ice = s.material == SOLID && m.subsurface > 0.40 && m.subsurface < 0.50;
         if (SNOW_SPARKLE > 0.0 && (snow || ice) && dot(s.flatNormal, key.direction) > 0.0 && !spot.lod) {
             float spark = crystals(world, s.flatNormal, normalize(v + key.direction), wide);
-            color += key.color * shadow.light * (spark * 5.0 * SNOW_SPARKLE);
+            color += key.color * shadow.light * (spark * 5.0 * SNOW_SPARKLE * (1.0 - 0.8 * rainStrength));
         }
 #endif
 #ifdef HANDHELD_LIGHT

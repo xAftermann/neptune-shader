@@ -69,6 +69,7 @@ uniform int heldBlockLightValue2;
 // From shaders.properties, all of them stay 0 on loaders without custom uniforms
 uniform float biomeSnow;
 uniform float biomeDry;
+uniform float sandLand;
 uniform float biomeFrost;
 uniform float biomeHumidity;
 uniform float biomeMarsh;
@@ -77,6 +78,23 @@ uniform float seaWarm;
 uniform float seaCold;
 uniform float seaRiver;
 uniform float seaSwamp;
+
+// From the optional client mod NeptuneWater. Without the mod nobody sets them, they stay 0 and the pack uses its own water.
+// Colors are linear with the brightest channel near 1, turbidity is 1.0 for an ordinary ocean (warm sea 0.7, swamp 1.7).
+// The dense layer lies below haloclineY (world height at the camera). currentDir holds the horizontal way of the current
+// in x and z, and in y how many blocks that border rises per block along it.
+uniform float neptuneWaterModActive;
+uniform vec3 neptuneWaterTopColor;
+uniform vec3 neptuneWaterBottomColor;
+uniform float neptuneWaterTopTurbidity;
+uniform float neptuneWaterBottomTurbidity;
+uniform float neptuneHaloclineY;
+uniform float neptuneHaloclineStrength;
+uniform float neptuneWaterDensityDiff;
+uniform vec3 neptuneWaterCurrentDir;
+uniform float neptuneBioluminescence;
+uniform float neptuneSurfaceSheen;
+
 uniform float netherWastes;
 uniform float netherSoul;
 uniform float netherCrimson;
@@ -146,6 +164,8 @@ const int LAVA = 6;
 const int UNLIT = 7;
 const int GLOWING = 8;
 const int FLAME = 9;
+const int FUR = 10;    // coats, wool, feathers, bristles
+const int SKIN = 11;
 const int WATER = 16;
 const int STAINED_GLASS = 17;
 const int ICE = 18;
@@ -157,22 +177,83 @@ const int TRANSLUCENT = 23;
 const int FAR_TERRAIN = 24;
 const int TEXT = 25;
 
+// Mobs and players, whatever their surface is
+bool isBeing(int material) {
+    return material == ENTITY || material == FUR || material == SKIN;
+}
+
 
 //////////////////// Spaces ////////////////////
 
-vec2 viewSize = vec2(viewWidth, viewHeight);
+// The world can be drawn smaller than the screen. It then lies in the lower left corner of all buffers, and viewSize is
+// the size of that corner. taa.glsl turns it into a full picture, everything after it counts with screenSize.
+vec2 screenSize = vec2(viewWidth, viewHeight);
+vec2 screenPixel = 1.0 / screenSize;
+#if RENDER_SCALE < 100
+#define UPSCALE
+// Even, so the half resolution passes fit
+vec2 viewSize = max(floor(screenSize * (0.005 * float(RENDER_SCALE))), 1.0) * 2.0;
+vec2 renderShare = viewSize / screenSize;
+#else
+vec2 viewSize = screenSize;
+const vec2 renderShare = vec2(1.0);
+#endif
 vec2 pixelSize = 1.0 / viewSize;
 
+// Sharper mip levels for the smaller picture, the frames together have the detail of the large one
+const float textureBias = log2(0.01 * float(RENDER_SCALE));
+
 // Camera jitter in clip space. Vertex shaders add it times w, everything that reads depth removes it again.
-// 16 points of the R2 sequence, the start values keep their average on the pixel center.
+// 16 points of the R2 sequence, the start values keep their average on the pixel center. A smaller picture needs more of
+// them, or some pixels of the screen would never get a sample of their own.
+const int taaPoints = RENDER_SCALE < 60 ? 64 : RENDER_SCALE < 100 ? 32 : 16;
+
 vec2 taaOffset() {
 #ifdef TAA
-    vec2 point = fract(vec2(0.0885, 0.101) + vec2(0.75487767, 0.56984029) * float(frameCounter % 16));
+    vec2 point = fract(vec2(0.0885, 0.101) + vec2(0.75487767, 0.56984029) * float(frameCounter % taaPoints));
     return (point * 2.0 - 1.0) * pixelSize;
 #else
     return vec2(0.0);
 #endif
 }
+
+// From the whole screen into the corner that is drawn, works for places and for the way between two of them
+vec4 toCorner(vec4 clip) {
+#ifdef UPSCALE
+    clip.xy = clip.xy * renderShare + (renderShare - 1.0) * clip.w;
+#endif
+    return clip;
+}
+
+vec4 jittered(vec4 clip) {
+    clip.xy += taaOffset() * clip.w;
+    return toCorner(clip);
+}
+
+// Quad of a full screen pass that works on the corner
+vec4 cornerQuad(vec2 quad) {
+    return toCorner(vec4(quad * 2.0 - 1.0, 0.0, 1.0));
+}
+
+// Pixel of the world for a pixel of the screen
+ivec2 renderPixel(ivec2 pixel) {
+#ifdef UPSCALE
+    return min(ivec2((vec2(pixel) + 0.5) * renderShare), ivec2(viewSize) - 1);
+#else
+    return pixel;
+#endif
+}
+
+#ifdef FRAGMENT
+// Nothing cuts the world off at the edge of the corner, so every program that draws it starts with this
+void stayInside() {
+#ifdef UPSCALE
+    if (any(greaterThanEqual(gl_FragCoord.xy, viewSize))) {
+        discard;
+    }
+#endif
+}
+#endif
 
 vec3 transform(mat4 m, vec3 p) {
     return mat3(m) * p + m[3].xyz;

@@ -2,7 +2,8 @@
 // woldan wno91x xafterman xaeonn
 // Copyright 2026. All rights reserved.
 
-// Reflections of the things on the screen. Needs common, packing and gbuffer.
+// Reflections of the things on the screen, and of the blocks around the camera that are not on it.
+// Needs common, packing, forward and gbuffer.
 
 #ifdef FRAGMENT
 
@@ -60,6 +61,60 @@ vec4 traceScreen(vec3 view, vec3 direction, float noise) {
     }
     return vec4(0.0);
 }
+
+#ifdef WALL_BOX
+
+uniform usampler3D walls;
+
+// Follows a ray from block to block through the box of lampfield.glsl. rgb is the light of what it meets, a how sure.
+// start lies in front of the mirror, the cell around it does not count.
+vec4 traceWalls(vec3 start, vec3 ray, vec2 uv) {
+    vec3 p = fieldPlace(start);
+    ivec3 cell = ivec3(floor(p));
+    if (!inField(cell)) {
+        return vec4(0.0);
+    }
+    ray += vec3(equal(ray, vec3(0.0))) * 1e-6;
+    vec3 forth = step(0.0, ray);
+    for (int i = 0; i < 80; i++) {
+        // To the next wall of the block, or of the open room or hall around it
+        int size = texelFetch(walls, hallCell(cell), 0).r == 0u ? 16 : texelFetch(walls, roomCell(cell), 0).r == 0u ? 4 : 1;
+        ivec3 low = cell / size * size;
+        vec3 next = (vec3(low) + forth * float(size) - p) / ray;
+        bvec3 side = next.x < next.y && next.x < next.z ? bvec3(true, false, false)
+            : next.y < next.z ? bvec3(false, true, false) : bvec3(false, false, true);
+        vec3 axis = vec3(side);
+        float t = dot(axis, next);
+        ivec3 beyond = low + ivec3(forth * float(size + 1)) - 1;
+        cell = ivec3(mix(vec3(clamp(ivec3(floor(p + ray * t)), low, low + size - 1)), vec3(beyond), axis));
+        if (!inField(cell)) {
+            break;
+        }
+        uint data = texelFetch(walls, cell, 0).r;
+        if (data == 0u) {
+            continue;
+        }
+        vec3 normal = axis * (1.0 - 2.0 * forth);
+        if (normal.y > 0.5) {
+            uint top = texelFetch(walls, cell + ivec3(0, fieldSize.y, 0), 0).r;
+            data = top == 0u ? data : top;
+        }
+        Wall wall = unpackWall(data);
+        vec3 scene = start + ray * t;
+        vec3 world = scene + cameraPosition;
+        KeyLight key = frameKey();
+        float slant = max(dot(normal, key.direction), 0.0);
+        vec3 light = skyLight(frameSky(world, normal), normal) * skyAccess(wall.light.y) + minimumLight();
+        light += lampColor(uv, scene, normal) * (lampFalloff(wall.light.x) * lampPower);
+        light += slant > 0.0 ? key.color * frameShadow(scene + normal * 0.06, key, wall.light.y) * slant : vec3(0.0);
+        vec3 base = toLinear(wall.color);
+        light = base * light + glowLight(base, wall.lamp ? 0.35 : 0.0);
+        return vec4(light, fieldShare(scene));
+    }
+    return vec4(0.0);
+}
+
+#endif
 
 // Sky with clouds from the panorama of the last frame, for everything that is not on the screen
 vec3 mirrorSky(vec3 direction) {

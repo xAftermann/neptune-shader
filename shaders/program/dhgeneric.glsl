@@ -15,7 +15,7 @@ void main() {
     tint = gl_Color;
     vec3 view = (gl_ModelViewMatrix * gl_Vertex).xyz;
     gl_Position = gl_ProjectionMatrix * vec4(view, 1.0);
-    gl_Position.xy += taaOffset() * gl_Position.w;
+    gl_Position = jittered(gl_Position);
 }
 
 #else
@@ -25,6 +25,7 @@ in vec4 tint;
 layout(location = 0) out vec4 outGlow;
 
 void main() {
+    stayInside();
     if (tint.a < 0.004) {
         discard;
     }

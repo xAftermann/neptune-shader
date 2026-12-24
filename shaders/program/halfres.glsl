@@ -76,7 +76,7 @@ vec3 clouds(ivec2 pixel, Spot spot, float noise) {
             float weight = (old.b > 1.5) == open ? 0.0 : share.x * share.y;
             sum += vec4(old - vec3(0.0, 0.0, mark), 1.0) * weight;
         }
-        if (sum.a > 0.1 && texelFetch(colortex5, ivec2(before * viewSize), 0).a > 0.0) {
+        if (sum.a > 0.1 && texelFetch(colortex5, ivec2(before * screenSize), 0).a > 0.0) {
             // While the camera moves the old picture gets softer, so it counts less
             float motion = length((before - uv) * viewSize);
             now = mix(sum.rgb / sum.a, now, mix(0.07, 0.16, saturate(motion * 0.25)));
@@ -89,6 +89,13 @@ vec3 clouds(ivec2 pixel, Spot spot, float noise) {
 
 void main() {
     ivec2 low = ivec2(gl_FragCoord.xy);
+#ifdef UPSCALE
+    vec2 corner = low.y >= bounceCorner().y ? vec2(bounceCorner()) : vec2(0.0);
+    if (any(greaterThanEqual(gl_FragCoord.xy - corner, 0.5 * viewSize))) {
+        result = vec4(0.0, 0.0, 1.0, 1.0);
+        return;
+    }
+#endif
 #ifdef SSGI
     if (low.y >= bounceCorner().y) {
         result = bouncedLight(low - bounceCorner());

@@ -8,13 +8,17 @@
 //////////////////// Kind of material ////////////////////
 
 // Number for colortex2
+// The first lines of the lists send most blocks away early
 int materialOf(int id) {
+    if (id < 100 || id >= 400) {
+        // Stone, soil, wood and everything without a number
+        return id == 519 || id == 521 || id == 529 || id == 551 ? SOFT : id == 600 ? UNLIT : SOLID;
+    }
     switch (id) {
         case 100: case 101: case 102: case 103: case 104: case 106: case 107: case 108: case 109: case 110: case 111:
         case 112: case 113: case 114: case 115: case 116: case 130: case 131: case 132: case 151: case 152: return PLANT;
         case 105: case 150: return LEAVES;
-        case 519: case 521: case 529: case 551: return SOFT;
-        case 200: return WATER;
+        case 200: case 209: return WATER;
         case 201: case 207: case 250: return STAINED_GLASS;
         case 202: return TINTED_GLASS;
         case 203: return ICE;
@@ -22,7 +26,6 @@ int materialOf(int id) {
         case 205: return HONEY;
         case 206: return NETHER_PORTAL;
         case 350: return LAVA;
-        case 600: return UNLIT;
         case 121: case 122: case 123: return GLOWING;
         default: return id >= 300 && id < 400 ? GLOWING : SOLID;
     }
@@ -48,6 +51,9 @@ const float oreGlow = float(GLOWING_ORES);
 #endif
 
 vec4 glowRule(int id) {
+    if (id < 121 || (id > 132 && id < 300) || id > 450) {
+        return vec4(0.0);
+    }
     switch (id) {
 #ifdef LIVING_FIRE
         // Only the embers between the logs, the flames get their glow from flame.glsl
@@ -188,59 +194,92 @@ vec4 metal(float dark, float bright, float code) {
     return vec4(dark, bright, code / 255.0, 0.0);
 }
 
+// Every vertex of the world comes through here, so the list is split up: plants and what hangs, then glass, lamps and
+// ores, then stone, wood, soil and metal
 vec4 finishOf(int id) {
-    switch (id) {
-        case 100: case 101: case 102: case 103: case 104: case 130: case 131: case 132: case 151: case 152:
-            return soft(0.20, 0.38, 0.030, 0.78);                                 // plants
-        case 105: case 106: case 107: case 108: case 150: return soft(0.25, 0.45, 0.035, 0.70);
-        case 109: case 110: case 111: case 112: case 115: return soft(0.40, 0.60, 0.035, 0.60);
-        case 113: case 114: case 116: return soft(0.20, 0.40, 0.030, 0.45);
-        case 203: case 520: return soft(0.78, 0.93, 0.020, 0.45);                 // ice
-        case 204: case 205: return soft(0.72, 0.88, 0.040, 0.70);                 // slime, honey
-        case 201: case 202: case 207: case 250: return porous(0.92, 0.95, 0.043, 0.0);
-        case 371: case 372: case 374: case 375: case 377: return porous(0.70, 0.90, 0.050, 0.0);
-        case 330: case 331: case 337: case 390: case 391: case 392: return soft(0.40, 0.55, 0.045, 0.50);
-        case 332: case 340: case 341: case 342: return porous(0.70, 0.88, 0.045, 0.0);
-        case 370: return soft(0.72, 0.90, 0.045, 0.55);                           // amethyst cluster
-        case 121: case 122: case 301: case 311: return porous(0.46, 0.64, 0.180, 0.0);  // lanterns
-        case 120: case 504: case 527: return metal(0.62, 0.84, 230.0);            // iron
-        case 505: return metal(0.70, 0.92, 231.0);                                // gold
-        case 123: case 321: case 333: case 506: return metal(0.58, 0.82, 234.0);  // copper
-        case 334: case 507: return metal(0.48, 0.68, 234.0);
-        case 335: case 508: return porous(0.34, 0.54, 0.080, 0.20);
-        case 336: case 509: return porous(0.24, 0.42, 0.050, 0.40);               // only the patina is left
-        case 400: case 401: case 402: case 403: case 404: case 405: case 406: case 407: case 408: case 361: case 450:
-            return porous(0.12, 0.34, 0.040, 0.35);                               // ores
-        case 409: case 410: return porous(0.25, 0.55, 0.050, 0.15);
-        case 500: return porous(0.46, 0.68, 0.045, 0.12);                         // polished stone
-        case 501: return porous(0.50, 0.74, 0.045, 0.06);                         // quartz
-        case 502: return porous(0.74, 0.88, 0.050, 0.0);                          // glazed terracotta
-        case 503: return porous(0.30, 0.42, 0.040, 0.22);                         // concrete
-        case 510: return porous(0.58, 0.80, 0.220, 0.0);                          // netherite
-        case 511: case 530: return porous(0.86, 0.95, 0.170, 0.0);                          // cut gems
-        case 512: return porous(0.50, 0.74, 0.050, 0.05);                         // dull gems
-        case 513: return soft(0.66, 0.88, 0.045, 0.35);                           // amethyst
-        case 514: return porous(0.58, 0.90, 0.028, 0.0);                          // obsidian
-        case 515: case 550: return porous(0.20, 0.40, 0.040, 0.35);               // wood
-        case 517: case 553: return porous(0.05, 0.18, 0.030, 0.85);               // soil
-        case 518: case 552: return porous(0.10, 0.28, 0.040, 1.0);                // sand
-        case 519: return soft(0.30, 0.52, 0.020, 0.62);                           // snow
-        case 521: case 551: return soft(0.04, 0.12, 0.030, 0.18);                 // cloth
-        case 522: return porous(0.20, 0.42, 0.045, 0.30);                         // end stone
-        case 523: return porous(0.44, 0.64, 0.045, 0.10);                         // purpur
-        case 524: return porous(0.52, 0.78, 0.045, 0.15);                         // prismarine
-        case 525: return porous(0.46, 0.62, 0.045, 0.05);                         // shulker box
-        case 526: return porous(0.25, 0.68, 0.300, 0.10);                         // raw metal
-        case 528: return porous(0.50, 0.74, 0.030, 0.60);                         // always damp
-        case 529: return soft(0.34, 0.54, 0.040, 0.30);                           // waxy
-        default: return porous(0.12, 0.32, 0.040, 0.40);
+    if (id >= 100 && id < 200) {
+        switch (id) {
+            case 100: case 101: case 102: case 103: case 104: case 130: case 131: case 132: case 151: case 152:
+                return soft(0.20, 0.38, 0.030, 0.78);                                 // plants
+            case 105: case 106: case 107: case 108: case 150: return soft(0.25, 0.45, 0.035, 0.70);
+            case 109: case 110: case 111: case 112: case 115: return soft(0.40, 0.60, 0.035, 0.60);
+            case 113: case 114: case 116: return soft(0.20, 0.40, 0.030, 0.45);
+            case 121: case 122: return porous(0.46, 0.64, 0.180, 0.0);                // lanterns
+            case 120: return metal(0.62, 0.84, 230.0);                                // iron
+            case 123: return metal(0.58, 0.82, 234.0);                                // copper
+            default: break;
+        }
+    } else if (id >= 200 && id < 500) {
+        switch (id) {
+            case 203: return soft(0.78, 0.93, 0.020, 0.45);                           // ice
+            case 204: case 205: return soft(0.72, 0.88, 0.040, 0.70);                 // slime, honey
+            case 201: case 202: case 207: case 250: return porous(0.92, 0.95, 0.043, 0.0);
+            case 371: case 372: case 374: case 375: case 377: return porous(0.70, 0.90, 0.050, 0.0);
+            case 330: case 331: case 337: case 390: case 391: case 392: return soft(0.40, 0.55, 0.045, 0.50);
+            case 332: case 340: case 341: case 342: return porous(0.70, 0.88, 0.045, 0.0);
+            case 370: return soft(0.72, 0.90, 0.045, 0.55);                           // amethyst cluster
+            case 301: case 311: return porous(0.46, 0.64, 0.180, 0.0);                // lanterns
+            case 321: case 333: return metal(0.58, 0.82, 234.0);                      // copper
+            case 334: return metal(0.48, 0.68, 234.0);
+            case 335: return porous(0.34, 0.54, 0.080, 0.20);
+            case 336: return porous(0.24, 0.42, 0.050, 0.40);                         // only the patina is left
+            case 400: case 401: case 402: case 403: case 404: case 405: case 406: case 407: case 408: case 361: case 450:
+                return porous(0.12, 0.34, 0.040, 0.35);                               // ores
+            case 409: case 410: return porous(0.25, 0.55, 0.050, 0.15);
+            default: break;
+        }
+    } else if (id >= 500) {
+        switch (id) {
+            case 520: return soft(0.78, 0.93, 0.020, 0.45);                           // ice
+            case 504: case 527: return metal(0.62, 0.84, 230.0);                      // iron
+            case 505: return metal(0.70, 0.92, 231.0);                                // gold
+            case 506: return metal(0.58, 0.82, 234.0);                                // copper
+            case 507: return metal(0.48, 0.68, 234.0);
+            case 508: return porous(0.34, 0.54, 0.080, 0.20);
+            case 509: return porous(0.24, 0.42, 0.050, 0.40);                         // only the patina is left
+            case 500: return porous(0.46, 0.68, 0.045, 0.12);                         // polished stone
+            case 501: return porous(0.50, 0.74, 0.045, 0.06);                         // quartz
+            case 502: return porous(0.74, 0.88, 0.050, 0.0);                          // glazed terracotta
+            case 503: return porous(0.30, 0.42, 0.040, 0.22);                         // concrete
+            case 510: return porous(0.58, 0.80, 0.220, 0.0);                          // netherite
+            case 511: case 530: return porous(0.86, 0.95, 0.170, 0.0);                // cut gems
+            case 512: return porous(0.50, 0.74, 0.050, 0.05);                         // dull gems
+            case 513: return soft(0.66, 0.88, 0.045, 0.35);                           // amethyst
+            case 514: return porous(0.58, 0.90, 0.028, 0.0);                          // obsidian
+            case 515: case 550: return porous(0.20, 0.40, 0.040, 0.35);               // wood
+            case 517: case 553: return porous(0.05, 0.18, 0.030, 0.85);               // soil
+            case 518: case 552: return porous(0.10, 0.28, 0.040, 1.0);                // sand
+            case 519: return soft(0.30, 0.52, 0.020, 0.62);                           // snow
+            case 521: case 551: return soft(0.04, 0.12, 0.030, 0.18);                 // cloth
+            case 522: return porous(0.20, 0.42, 0.045, 0.30);                         // end stone
+            case 523: return porous(0.44, 0.64, 0.045, 0.10);                         // purpur
+            case 524: return porous(0.52, 0.78, 0.045, 0.15);                         // prismarine
+            case 525: return porous(0.46, 0.62, 0.045, 0.05);                         // shulker box
+            case 526: return porous(0.25, 0.68, 0.300, 0.10);                         // raw metal
+            case 528: return porous(0.50, 0.74, 0.030, 0.60);                         // always damp
+            case 529: return soft(0.34, 0.54, 0.040, 0.30);                           // waxy
+            default: break;
+        }
     }
-    return vec4(0.0);
+    return porous(0.12, 0.32, 0.040, 0.40);
 }
 
 vec4 finishOfEntity(int id) {
     switch (id) {
         case 803: return soft(0.20, 0.38, 0.030, 0.16);                           // player
+#if CREATURE_DETAIL > 0
+        case 870: case 871: case 872: case 873: case 874: case 875: case 876: case 877: case 878: case 879: case 880:
+        case 860: return soft(0.18, 0.36, 0.030, 0.14);                           // fur
+        case 861: return soft(0.06, 0.14, 0.030, 0.24);                           // wool
+        case 862: case 883: return soft(0.24, 0.46, 0.030, 0.20);                           // feathers
+        case 863: case 881: case 882: return soft(0.30, 0.50, 0.030, 0.22);                           // bare skin
+        case 836: case 864: return soft(0.14, 0.42, 0.030, 0.10);                 // rotting
+        case 865: return soft(0.30, 0.52, 0.040, 0.08);                           // bone
+        case 866: return soft(0.52, 0.74, 0.050, 0.06);                           // chitin
+        case 867: return soft(0.22, 0.40, 0.030, 0.30);                           // moss
+        case 868: return porous(0.44, 0.66, 0.045, 0.0);                          // enderman
+        case 869: return soft(0.40, 0.62, 0.045, 0.72);                           // wings of insects
+#endif
         case 810: return porous(0.30, 0.58, 0.045, 0.0);                          // ender dragon
         case 811: return porous(0.80, 0.94, 0.060, 0.0);                          // end crystal
         case 840: return porous(0.62, 0.82, 0.030, 0.0);                          // wet skin

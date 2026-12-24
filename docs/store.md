@@ -25,6 +25,12 @@ The one text for Modrinth, CurseForge and the README. Change it here first, then
 - Volumetric clouds and fog, own skies for the Nether and the End
 - Soft shadows, LabPBR materials, bloom, TAA
 - Plants bend away from the player, living flames with heat shimmer
+- Animals and monsters with hair, wool, feathers, skin and shell of their own, no two alike with NeptuneAudio
+- Real fur that shows in the outline, animals that blink
+- Seasons, snow that settles, sandstorms and blizzards, white waterfalls
+- Colored light that flows around corners, reflections of things that are not on the screen (Iris)
+- Render scale from 50 to 100 for slower computers
+- Lush leaves that glow against the sun, veined petals, shafts of light and pollen under the trees
 - Lightning inside the clouds, an optional solar eclipse and a cosmic armor glint
 - Profiles from low to extreme, menu in English and Turkish
 

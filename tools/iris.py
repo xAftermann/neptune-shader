@@ -112,7 +112,10 @@ def main():
             count = 0
             for vertex in sorted((place / "out").rglob("*.vsh")):
                 built = []
-                for kind, file in ((pack.VERTEX, vertex), (pack.FRAGMENT, vertex.with_suffix(".fsh"))):
+                for kind, ending in pack.ENDINGS.items():
+                    file = vertex.with_suffix(ending)
+                    if not file.exists():
+                        continue
                     shader, good, log = driver.shader(kind, file.read_text("utf-8"))
                     if log or not good:
                         found.setdefault(log or "derlenmedi", f"{vertex.parent.name}/{file.name}")
@@ -121,6 +124,13 @@ def main():
                 if log or not good:
                     found.setdefault(log or "bağlanmadı", f"{vertex.parent.name}/{vertex.stem}")
                 driver.delete(program, *built)
+                count += 1
+            for file in sorted((place / "out").rglob("*.csh")):
+                shader, good, log = driver.shader(pack.COMPUTE, file.read_text("utf-8"))
+                program, linked, more = driver.program(shader)
+                if log or more or not good or not linked:
+                    found.setdefault(log or more or "derlenmedi", f"{file.parent.name}/{file.name}")
+                driver.delete(program, shader)
                 count += 1
             for log, where in list(found.items())[:20]:
                 print(f"{where} {log}")

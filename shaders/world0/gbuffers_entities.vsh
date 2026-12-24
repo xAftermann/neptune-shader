@@ -6,5 +6,6 @@
 #define OVERWORLD
 #define VERTEX
 #define ENTITIES
+#define GROWING
 
 #include "/program/objects.glsl"

@@ -6,5 +6,6 @@
 #define END
 #define VERTEX
 #define ENTITIES
+#define GROWING
 
 #include "/program/objects.glsl"

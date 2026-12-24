@@ -13,12 +13,13 @@ from collections import defaultdict
 from ctypes import c_int, c_uint, c_void_p
 from pathlib import Path
 
-from compile import COMMON, FRAGMENT, LOADERS, SHADERS, VERTEX, Driver, expand
+from compile import COMMON, FRAGMENT, LOADERS, SHADERS, VERTEX, Driver, expand, stages
 from entries import PROGRAMS
 
 WORLDS = ["", "world0", "world-1", "world1"]
 TYPES = {0x1404: "int", 0x1406: "float", 0x8B50: "vec2", 0x8B51: "vec3", 0x8B52: "vec4", 0x8B53: "ivec2", 0x8B56: "bool",
-         0x8B5C: "mat4", 0x8B5E: "sampler2D", 0x8B62: "sampler2DShadow"}
+         0x8B5C: "mat4", 0x8B5E: "sampler2D", 0x8B62: "sampler2DShadow",
+         0x8B5F: "sampler3D", 0x8DD3: "usampler3D", 0x904E: "image3D", 0x9064: "uimage3D"}
 
 
 def table(text):
@@ -46,6 +47,14 @@ bool: firstPersonCamera
 float: thunderStrength endFlashIntensity
 vec3: relativeEyePosition endFlashPosition
 vec4: lightningBoltPosition
+uimage3D: cellImage wallImage
+usampler3D: walls
+""")
+# Set by the client mod NeptuneWater, 0 without it
+BRIDGE = table("""
+float: neptuneWaterModActive neptuneWaterTopTurbidity neptuneWaterBottomTurbidity neptuneHaloclineY neptuneHaloclineStrength
+float: neptuneWaterDensityDiff neptuneBioluminescence neptuneSurfaceSheen
+vec3: neptuneWaterTopColor neptuneWaterBottomColor neptuneWaterCurrentDir
 """)
 DISTANT = table("""
 int: dhRenderDistance dhMaterialId
@@ -63,6 +72,8 @@ READS = {
     "gbuffers": OPAQUE, "translucent": OPAQUE | {"depthtex1"}, "dh": OPAQUE | {"depthtex0", "depthtex1"}, "shadow": {"noisetex"},
     "deferred": {f"colortex{i}" for i in (0, 1, 2, 3, 4, 5, 6, 7)}, "composite": {f"colortex{i}" for i in range(8)},
 }
+# Custom images of Iris, lampfield.glsl
+FIELD = {"fieldA", "fieldB", "walls"}
 DEPTH = {"depthtex0", "depthtex1", "noisetex", "dhDepthTex0", "dhDepthTex1"}
 
 errors = defaultdict(list)
@@ -99,7 +110,7 @@ def files():
             fail(", ".join(names), "aynı ad, farklı büyük küçük harf")
     used = set()
     for name in sorted(everything):
-        if not name.endswith((".glsl", ".vsh", ".fsh")):
+        if not name.endswith((".glsl", ".vsh", ".gsh", ".fsh", ".csh")):
             continue
         raw = (SHADERS / name).read_bytes()
         if not raw.isascii():
@@ -117,7 +128,9 @@ def files():
             other = name[:-3] + ("fsh" if name.endswith("vsh") else "vsh")
             if other not in everything:
                 fail(name, "eşi yok")
-            if not text.startswith("#version 330 compatibility\n"):
+        if name.endswith("sh"):
+            version = {".gsh": 400, ".csh": 430}.get(name[-4:], 330)
+            if not text.startswith(f"#version {version} compatibility\n"):
                 fail(name, "ilk satır #version değil")
         elif "#version" in text:
             fail(name, "#version yalnızca giriş dosyasında olur")
@@ -163,7 +176,7 @@ def main():
     count, most, seen = 0, 0, defaultdict(set)
     for loader, macros in LOADERS.items():
         iris, distant = "IS_IRIS" in macros, "DISTANT_HORIZONS" in macros
-        offered = {**ALWAYS, **LATER, **{name: "float" for name in custom}}
+        offered = {**ALWAYS, **LATER, **BRIDGE, **{name: "float" for name in custom}}
         offered |= IRIS if iris else {}
         offered |= DISTANT if distant else {}
         found = {world: defaultdict(set) for world in WORLDS}
@@ -174,8 +187,8 @@ def main():
                     continue
                 where = f"{loader}, {world + '/' if world else ''}{name}"
                 built, texts = [], []
-                for kind, part in ((VERTEX, path), (FRAGMENT, path.with_suffix(".fsh"))):
-                    source, _ = expand(part.read_text("utf-8"), name, macros + COMMON)
+                for kind, text in stages(path).items():
+                    source, _ = expand(text, name, macros + COMMON)
                     if name.startswith("dh_") and kind == VERTEX:
                         source = re.sub(r"^#version.*$", r"\g<0> \nuniform int dhMaterialId;", source, count=1, flags=re.M)
                     texts.append(source)
@@ -186,7 +199,7 @@ def main():
                     continue
                 count += 1
                 group = category(name)
-                plain = living(texts[1])
+                plain = living(texts[-1])
                 targets = re.findall(r"/\* DRAWBUFFERS:(\d+) \*/", plain)
                 if "DRAWBUFFERS" in texts[0] or len(targets) != (name != "final"):
                     fail(where, "DRAWBUFFERS satırı")
@@ -211,10 +224,11 @@ def main():
                 allowed = set(READS[group]) | (MESH if group not in ("deferred", "composite") else DEPTH)
                 allowed |= SHADOW if world != "world-1" and group != "shadow" else set()
                 allowed |= {"dhDepthTex0", "dhDepthTex1"} if distant and group in ("translucent", "dh") else set()
+                allowed |= FIELD if "Iris" in loader else set()
                 for sampler in samplers:
                     if sampler not in allowed:
                         fail(where, f"{sampler} burada dolu değil")
-                    wanted = "sampler2DShadow" if sampler == "shadowtex1" else "sampler2D"
+                    wanted = "usampler3D" if sampler == "walls" else "sampler3D" if sampler in FIELD else "sampler2DShadow" if sampler == "shadowtex1" else "sampler2D"
                     if uniforms[sampler] != wanted:
                         fail(where, f"{sampler} türü {uniforms[sampler]}")
                     # Full screen passes flip their buffers, everything drawn as geometry does not
@@ -233,7 +247,8 @@ def main():
                     fail(f"{loader}, {world}", f"colortex{number} biçimi")
     for world in WORLDS:
         there = {p.stem for p in (SHADERS / world).glob("*.fsh")}
-        missing = {n for n in PROGRAMS if n not in there} - ({n for n in PROGRAMS if "shadow" in n} if world == "world-1" else set())
+        there |= {p.stem for p in (SHADERS / world).glob("*.csh")}
+        missing = {n for n in PROGRAMS if n not in there} - ({"dh_shadow"} if world == "world-1" else set())
         for name in missing | (there - set(PROGRAMS)):
             fail(world or "kök", f"{name} programı tabloyla uyuşmuyor")
     if "-v" in sys.argv:

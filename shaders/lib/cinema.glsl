@@ -35,9 +35,9 @@ vec3 flareSource(float exposure) {
         vec2 side = vec2(cos(angle), sin(angle)) * (size * sqrt((float(i) + 0.5) / 24.0));
         vec2 spot = middle + side * 0.5 * vec2(gbufferProjection[0].x, gbufferProjection[1].y);
         if (spot == saturate(spot)) {
-            ivec2 pixel = min(ivec2(spot * viewSize), ivec2(viewSize) - 1);
+            ivec2 pixel = min(ivec2(spot * screenSize), ivec2(screenSize) - 1);
             vec3 color = texelFetch(colortex5, pixel, 0).rgb * exposure;
-            sum += texelFetch(depthtex0, pixel, 0).r >= 1.0 ? saturate((highest(color) - 1.5) * 0.25) : 0.0;
+            sum += texelFetch(depthtex0, renderPixel(pixel), 0).r >= 1.0 ? saturate((highest(color) - 1.5) * 0.25) : 0.0;
         }
     }
     return vec3(middle, inside * sum / 24.0);
@@ -81,7 +81,7 @@ vec3 flareLight(vec2 uv, vec3 source) {
 const int fewestSamples = 14;
 const int mostSamples = 48;
 
-// How far a pixel moves while the shutter is open, on the screen. The hand and floating text stay sharp.
+// How far a pixel of the world moves while the shutter is open, on the screen. The hand and floating text stay sharp.
 vec2 shutterShift(ivec2 pixel) {
 #if MOTION_BLUR > 0
     float depth = texelFetch(depthtex0, pixel, 0).r;
@@ -125,7 +125,7 @@ float focusDistance() {
 // Blocks in front of the camera, TAA has left them in the alpha of the picture. Glass counts as air there,
 // or every window would blur the view. Only things this close can be the hand.
 bool handAt(ivec2 pixel, float away) {
-    return away < 2.0 && isHand(texelFetch(depthtex1, pixel, 0).r);
+    return away < 2.0 && isHand(texelFetch(depthtex1, renderPixel(pixel), 0).r);
 }
 
 // Radius of the disk that a point turns into
@@ -137,11 +137,11 @@ float blurSize(float away, float focus) {
 
 // The finished picture at uv as the film would see it
 vec3 cameraPicture(vec2 uv) {
-    ivec2 last = ivec2(viewSize) - 1;
+    ivec2 last = ivec2(screenSize) - 1;
     // Pixel zero holds the exposure instead of a distance, nothing here reads the first row and column
-    ivec2 pixel = clamp(ivec2(uv * viewSize), ivec2(1), last);
+    ivec2 pixel = clamp(ivec2(uv * screenSize), ivec2(1), last);
     vec3 sharp = textureLod(colortex5, uv, 0.0).rgb;
-    vec2 shift = shutterShift(pixel);
+    vec2 shift = shutterShift(renderPixel(pixel));
     float wide = 0.0;
     vec2 disk = vec2(1.0 / aspectRatio, 1.0);
     float dither = blueNoise(ivec2(gl_FragCoord.xy), ditherFrame);
@@ -159,7 +159,7 @@ vec3 cameraPicture(vec2 uv) {
     for (int i = 0; i < 12; i++) {
         float angle = TAU * (GOLDEN * float(i) + dither);
         vec2 side = vec2(cos(angle), sin(angle)) * (widestBlur * (float(i) + 0.5) / 12.0);
-        ivec2 spot = clamp(ivec2((uv + side * disk) * viewSize), ivec2(1), last);
+        ivec2 spot = clamp(ivec2((uv + side * disk) * screenSize), ivec2(1), last);
         float other = texelFetch(colortex5, spot, 0).a;
         float size = blurSize(other, focus);
 #ifdef DOF_KEEP_HAND
@@ -168,7 +168,7 @@ vec3 cameraPicture(vec2 uv) {
         wide = other < away && size > length(side) ? max(wide, size) : wide;
     }
 #endif
-    if (wide * viewHeight < 0.7 && length(shift * viewSize) < 0.7) {
+    if (wide * viewHeight < 0.7 && length(shift * screenSize) < 0.7) {
         return sharp;
     }
     vec3 sum = sharp;
@@ -189,7 +189,7 @@ vec3 cameraPicture(vec2 uv) {
         if (spot != saturate(spot)) {
             continue;
         }
-        ivec2 other = clamp(ivec2(spot * viewSize), ivec2(1), last);
+        ivec2 other = clamp(ivec2(spot * screenSize), ivec2(1), last);
         vec4 light = texelFetch(colortex5, other, 0);
         float weight = 1.0;
 #if DOF_MODE > 0
@@ -203,7 +203,7 @@ vec3 cameraPicture(vec2 uv) {
 #endif
 #endif
 #if MOTION_BLUR > 0
-        weight = isHand(texelFetch(depthtex0, other, 0).r) ? 0.0 : weight;
+        weight = isHand(texelFetch(depthtex0, renderPixel(other), 0).r) ? 0.0 : weight;
 #endif
         sum += light.rgb * weight;
         total += weight;

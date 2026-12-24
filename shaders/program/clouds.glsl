@@ -41,7 +41,7 @@ void main() {
     scene = viewToScene(view);
     flatNormal = mat3(gbufferModelViewInverse) * (gl_NormalMatrix * gl_Normal);
     gl_Position = gl_ProjectionMatrix * vec4(view, 1.0);
-    gl_Position.xy += taaOffset() * gl_Position.w;
+    gl_Position = jittered(gl_Position);
 #endif
     prepareForward();
 }
@@ -58,11 +58,12 @@ in vec3 flatNormal;
 layout(location = 0) out vec4 outColor;
 
 void main() {
+    stayInside();
 #ifdef HIDDEN
     discard;
     outColor = vec4(0.0);
 #else
-    vec4 color = texture(gtexture, uv) * tint;
+    vec4 color = texture(gtexture, uv, textureBias) * tint;
     if (color.a < 0.1) {
         discard;
     }

@@ -8,7 +8,7 @@ A water focused shader pack for Minecraft with Iris and OptiFine.
 
 ## Install
 
-Put the zip (`Neptune_Shader-v1.2.1.zip` or newer) from the [Releases page](https://github.com/xAftermann/neptune-shader/releases/latest) into `.minecraft/shaderpacks` and choose it in the shader menu.
+Put the zip (`Neptune_Shader-v1.3.0.zip` or newer) from the [Releases page](https://github.com/xAftermann/neptune-shader/releases/latest) into `.minecraft/shaderpacks` and choose it in the shader menu.
 
 ## Features
 
@@ -19,6 +19,10 @@ Put the zip (`Neptune_Shader-v1.2.1.zip` or newer) from the [Releases page](http
 - Living flames with heat shimmer
 - Underwater: eyes that adapt, clear water close by, colors by biome and depth, light shafts and marine snow
 - Branching lightning, a rare solar eclipse and a cosmic armor glint
+- Animals with real coats and skin, lush leaves that glow against the sun, shafts of light under the trees
+- Real fur, blinking eyes, seasons, snow that settles, sandstorms and blizzards, white waterfalls
+- Colored light that flows around corners, reflections of things that are not on the screen (Iris)
+- Render scale from 50 to 100 for slower computers
 - Profiles from low to extreme, menu in English and Turkish
 
 Tested on Minecraft 1.21.1 with Iris and an AMD RX 9070. NVIDIA and Intel are not tested yet.

@@ -14,6 +14,7 @@
 #include "/lib/netheratmosphere.glsl"
 #include "/lib/water.glsl"
 #include "/lib/materials.glsl"
+#include "/lib/traits.glsl"
 #include "/lib/flame.glsl"
 
 #ifdef VERTEX
@@ -26,22 +27,21 @@ in vec2 mc_midTexCoord;
 in vec4 at_tangent;
 in vec4 at_midBlock;
 
-out vec2 uv;
-out vec2 light;
+// Every value more costs time for each corner of the world, so they travel close together
+out vec4 place;        // on the texture, light of the game
 out vec4 tint;
 out vec3 scene;
 flat out vec3 flatNormal;
 flat out vec4 flatTangent;
 flat out vec4 tile;
-flat out vec4 finish;
-flat out vec4 glowing;
-flat out vec3 lamp;
-flat out int material;
-flat out int magic;   // 1 crying obsidian, 2 respawn anchor, 3 solid ice, 4 crystal
+flat out uvec4 traits;  // packTraits
+out vec3 inside;       // seen from the middle of the block
+out vec3 rest;         // place in the world without the wind
 
 void main() {
-    uv = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
-    light = cleanLight((gl_TextureMatrix[1] * gl_MultiTexCoord1).xy);
+    vec2 uv = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
+    vec2 light = cleanLight((gl_TextureMatrix[1] * gl_MultiTexCoord1).xy);
+    place = vec4(uv, light);
     tint = gl_Color;
     tile = vec4(mc_midTexCoord, abs(uv - mc_midTexCoord));
 
@@ -50,14 +50,16 @@ void main() {
     flatTangent = vec4(turn * (gl_NormalMatrix * at_tangent.xyz), at_tangent.w);
 
     int block = int(max(mc_Entity.x, 0.0) + 0.5);
-    material = materialOf(block);
+    int material = materialOf(block);
     // Clear glass and modded blocks of the translucent group can end up here as well
     material = material >= WATER ? SOLID : material;
     material = isFlame(block, flatNormal) ? FLAME : material;
-    finish = finishOf(block);
-    glowing = glowRule(block);
-    lamp = lampHue(block);
-    magic = block == 371 ? 1 : block == 372 ? 2 : block == 520 ? 3 : 0;
+    vec4 finish = finishOf(block);
+    vec4 glowing = glowRule(block);
+    // Nothing reads the color of a block that does not shine
+    vec3 lamp = glowing.x > 0.0 || material == FLAME ? lampHue(block) : vec3(1.0);
+    // 1 crying obsidian, 2 respawn anchor, 3 solid ice, 4 crystal
+    int magic = block == 371 ? 1 : block == 372 ? 2 : block == 520 ? 3 : 0;
     magic = block == 370 || block == 513 || block == 524 || block == 530 ? 4 : magic;
 #ifdef MODDED_LIGHTS
 #ifdef IRIS_FEATURE_BLOCK_EMISSION_ATTRIBUTE
@@ -70,9 +72,19 @@ void main() {
 #endif
 
     scene = transform(gbufferModelViewInverse, (gl_ModelViewMatrix * gl_Vertex).xyz);
+    inside = -at_midBlock.xyz / 64.0;
+    rest = scene + cameraPosition;
+    // Single plants from the ground up, the two halves of tall ones, and no dark feet for what hangs or floats
+    // lush.glsl: start and length of this part of a plant, z 1 when it blooms.
+    vec3 grow;
+    grow.xy = block == 103 ? vec2(0.0, 0.5) : block == 104 ? vec2(0.5, 0.5)
+            : block == 100 || block == 101 || block == 102 || block == 110 || block == 131 || block == 132
+            || block == 151 || block == 152 ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
+    grow.z = block == 101 || block == 103 || block == 104 || block == 113 || block == 131 ? 1.0 : 0.0;
+    traits = packTraits(finish, glowing, lamp, grow, material, magic);
     scene += plantOffset(block, scene, at_midBlock.xyz / 64.0, gl_MultiTexCoord0.y < mc_midTexCoord.y, light.y, flatNormal);
     gl_Position = gl_ProjectionMatrix * vec4(sceneToView(scene), 1.0);
-    gl_Position.xy += taaOffset() * gl_Position.w;
+    gl_Position = jittered(gl_Position);
 #ifdef NETHER
     prepareSky();
 #endif
@@ -82,24 +94,32 @@ void main() {
 
 #include "/lib/parallax.glsl"
 #include "/lib/crystal.glsl"
+#include "/lib/lush.glsl"
+#include "/lib/seasons.glsl"
 
 uniform sampler2D gtexture;
 uniform sampler2D normals;
 uniform sampler2D specular;
 uniform float alphaTestRef;
 
-in vec2 uv;
-in vec2 light;
+in vec4 place;
 in vec4 tint;
 in vec3 scene;
 flat in vec3 flatNormal;
 flat in vec4 flatTangent;
 flat in vec4 tile;
-flat in vec4 finish;
-flat in vec4 glowing;
-flat in vec3 lamp;
-flat in int material;
-flat in int magic;
+flat in uvec4 traits;
+in vec3 inside;
+in vec3 rest;
+
+vec2 uv;
+vec2 light;
+vec4 finish;
+vec4 glowing;
+vec3 lamp;
+vec3 grow;
+int material;
+int magic;
 
 layout(location = 0) out vec4 outGlow;
 layout(location = 1) out vec4 outColor;
@@ -128,11 +148,15 @@ float magicGlow(inout vec3 color, vec3 world, vec3 face) {
 }
 
 void main() {
+    stayInside();
+    uv = place.xy;
+    light = place.zw;
+    unpackTraits(traits, finish, glowing, lamp, grow, material, magic);
     // TAA brings back the detail of a sharper mip level
 #ifdef TAA
-    const float sharper = 0.7;
+    const float sharper = 0.007 * float(RENDER_SCALE);
 #else
-    const float sharper = 1.0;
+    const float sharper = 0.01 * float(RENDER_SCALE);
 #endif
     vec2 uvX = dFdx(uv) * sharper;
     vec2 uvY = dFdy(uv) * sharper;
@@ -173,6 +197,16 @@ void main() {
         discard;
     }
     color.rgb *= tint.rgb;
+#if SEASONS > 0 && defined OVERWORLD
+    if (material == LEAVES) {
+        if (leafFallen(tint.rgb, rest - 0.02 * flatNormal)) {
+            discard;
+        }
+        seasonLeaves(color.rgb, tint.rgb, rest);
+    } else if (material == PLANT || material == SOLID) {
+        seasonGrass(color.rgb, tint.rgb, rest);
+    }
+#endif
 
     // Seen from behind, plants and leaves have two sides
     vec3 face = dot(flatNormal, v) < 0.0 ? -flatNormal : flatNormal;
@@ -271,6 +305,22 @@ void main() {
         float back = dot(normal, v);
         normal = back < 0.02 ? normalize(normal + v * (0.02 - back)) : normal;
     }
+
+#if LUSH_FOLIAGE > 0
+    if (material == LEAVES) {
+        float wide = pixelWidth(away, dot(face, v));
+        float rim = leafRim(gtexture, spot, tile, alphaTestRef, wide);
+        lushLeaves(color.rgb, normal, data, face, v, inside, rest, rim, wide);
+    } else if (material == PLANT) {
+        float wide = pixelWidth(away, dot(face, v));
+        float rim = grow.z > 0.5 ? leafRim(gtexture, spot, tile, alphaTestRef, wide) : 0.0;
+        vec2 t = spot * vec2(textureSize(gtexture, 0));
+        lushPlant(color.rgb, normal, occlusion, data, inside, rest, grow, t, rim, wide);
+    } else if (material == SOLID && flatNormal.y > 0.9 && tint.g > 1.1 * max(tint.r, tint.b)) {
+        // Only the grass block is tinted green on top
+        lushGrass(color.rgb, data, rest);
+    }
+#endif
 
     outGlow = vec4(0.0, 0.0, 0.0, color.a);
     outColor = vec4(color.rgb, sunlit);

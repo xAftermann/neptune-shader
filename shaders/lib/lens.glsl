@@ -51,8 +51,11 @@ vec4 rememberLens(int index, float portal, bool line, bool whole) {
         float goal = now && !line ? 1.0 : 0.0;
         return vec4(known ? mix(sway, goal, 1.0 - exp(-4.0 * time)) : goal, 0.0, 0.0, 1.0);
     }
-    float drops = now || !known ? 0.0 : before ? 1.0 : lower(old.x, time / 3.2);
-    float dive = !known ? 0.0 : now && !before ? 1.0 : lower(old.y, time / 0.45);
+    // Who bobs up and down at the surface has a wet lens all the time. The great splash is only for a real dive, when
+    // the drops of the last one are gone, and the sheet of water only runs off after a while below.
+    float sunk = saturate(texelFetch(colortex7, lightTexel(7), 0).x);
+    float drops = now || !known ? 0.0 : before ? mix(0.55, 1.0, sunk) : lower(old.x, time / 3.2);
+    float dive = !known ? 0.0 : now && !before ? max(old.y, smoothstep(0.1, 1.0, 1.0 - old.x)) : lower(old.y, time / 0.45);
     // With the back to the portal nothing of it is on the screen. Who stands still is still inside, who walks is not.
     float gone = 0.08 * time + 0.9 * length(cameraPosition - previousCameraPosition);
     float pull = portal > 0.5 ? min(old.z + max(time / 1.5, 0.002), 1.0) : lower(old.z, gone);

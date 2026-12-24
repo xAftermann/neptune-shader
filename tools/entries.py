@@ -21,6 +21,7 @@ PROGRAMS = {
     "shadow": ("shadow", "0", []),
     "shadow_entities": ("shadow", "0", ["OBJECTS"]),
     "shadow_block": ("shadow", "0", ["OBJECTS"]),
+    "shadowcomp": ("spreadlight", "", []),
     "gbuffers_basic": ("basic", "0123", []),
     "gbuffers_line": ("basic", "0123", ["LINES"]),
     "gbuffers_skybasic": ("sky", "0", []),
@@ -69,10 +70,19 @@ PROGRAMS = {
 }
 
 
+# Programs that draw more than they get, fur.glsl
+GROWING = {"gbuffers_entities", "gbuffers_entities_glowing", "gbuffers_entities_translucent"}
+STAGES = {".vsh": "VERTEX", ".gsh": "GEOMETRY", ".fsh": "FRAGMENT", ".csh": "COMPUTE"}
+VERSIONS = {"GEOMETRY": 400, "COMPUTE": 430}
+# Programs without a picture
+COMPUTE = {"shadowcomp"}
+
+
 def entry(name, stage, dimension):
     body, outputs, extra = PROGRAMS[name]
-    lines = ["#version 330 compatibility", SIGNATURE]
-    lines += [f"#define {d}" for d in [*dimension, stage, *extra]]
+    # Several runs of one geometry shader need OpenGL 4.0, compute shaders 4.3
+    lines = [f"#version {VERSIONS.get(stage, 330)} compatibility", SIGNATURE]
+    lines += [f"#define {d}" for d in [*dimension, stage, *extra, *["GROWING"] * (name in GROWING)]]
     if stage == "FRAGMENT" and outputs:
         lines += ["", outputs if outputs.startswith("#") else f"/* DRAWBUFFERS:{outputs} */"]
     lines += ["", f'#include "/program/{body}.glsl"']
@@ -82,17 +92,19 @@ def entry(name, stage, dimension):
 def files():
     for folder, dimension in FOLDERS.items():
         for name in PROGRAMS:
-            # No light with a direction in the Nether, so there is nothing to cast a shadow
-            if folder == "world-1" and "shadow" in name:
+            # The Nether has no light with a direction, there the pass only fills the box of lampfield.glsl
+            if folder == "world-1" and name == "dh_shadow":
                 continue
-            for ending, stage in ((".vsh", "VERTEX"), (".fsh", "FRAGMENT")):
+            for ending, stage in STAGES.items():
+                if stage == "GEOMETRY" and name not in GROWING or (stage == "COMPUTE") != (name in COMPUTE):
+                    continue
                 yield SHADERS / folder / (name + ending), entry(name, stage, dimension)
 
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     wanted = dict(files())
-    found = {p for folder in FOLDERS for p in (SHADERS / folder).glob("*.[vf]sh")}
+    found = {p for folder in FOLDERS for p in (SHADERS / folder).glob("*.[vgfc]sh")}
     if "--check" in sys.argv:
         wrong = [p for p, text in wanted.items() if not p.exists() or p.read_text("utf-8") != text]
         wrong += found - set(wanted)

@@ -3,7 +3,11 @@
 // Copyright 2026. All rights reserved.
 
 // Waves, rain, puddles, caustics and everything that water does to light.
-// Needs common, noise, color, pbr, shadows and lighting.
+// Needs common, noise, color, pbr, shadows and lighting. Reads the memory in lightTexel 11 to 13.
+//
+// INVARIANT: next to the eye the surface is flat and lies where the game thinks it is (eyeCalm). Everything that moves the
+// mesh of the water has to go through it, or the picture and isEyeInWater disagree while the eye comes through the surface.
+// INVARIANT: haloclineShare is 0 without the mod NeptuneWater, the water is then the same as before.
 
 // The timer of the game starts over after an hour. Every wave runs a whole number of times in it, and the noise
 // repeats after 256 cells, so its speed is a multiple of this one.
@@ -73,6 +77,12 @@ vec3 ripples(vec2 spot, vec2 wind, float flow, float wide) {
         speed *= 1.36;
     }
     return sum;
+}
+
+// How much of the waves is left at a vertex, 0 around an eye that is level with the water. The corners of the block with the
+// eye are up to 1.42 away, so that block stays perfectly flat. scene is the vertex before it moves.
+float eyeCalm(vec3 scene) {
+    return mix(smoothstep(1.5, 4.0, length(scene.xz)), 1.0, smoothstep(0.35, 1.2, abs(scene.y)));
 }
 
 // Way of a vertex on the surface. spot is its position in the world.
@@ -154,6 +164,26 @@ float surfaceWetness() {
     return texelFetch(colortex7, lightTexel(11), 0).x;
 }
 
+// Fresh snow on a surface: x how much of it is white, yz how the edge of the layer leans. The fog pass remembers how
+// long it has been snowing. Snow lies on what looks up to the open sky, and lamps melt it.
+vec3 snowCover(vec3 world, vec3 face, vec2 light, bool moves) {
+    float snow = SNOW_COVER * texelFetch(colortex7, lightTexel(14), 0).x * biomeSnow;
+    snow *= linearStep(0.86, 0.95, light.y) * linearStep(0.86, 0.70, light.x) * smoothstep(0.25, 0.80, face.y);
+    if (snow <= 0.002) {
+        return vec3(0.0);
+    }
+    if (moves) {
+        // The world slides along under a walking animal, its snow must not
+        return vec3(0.85 * snow, 0.0, 0.0);
+    }
+    vec3 at = vec3(textureLod(noisetex, world.xz / 23.0, 0.0).b, valueNoise2((world.xz + world.y * vec2(0.37, 0.61)) * 5.0));
+    float map = 0.58 * at.x + 0.27 * at.y + 0.15 * valueNoise(world.xz * 17.0 + world.y * 3.0);
+    float edge = 1.12 * (1.0 - snow) - 0.06;
+    float cover = smoothstep(edge - 0.045, edge + 0.045, map);
+    vec2 lean = (at.yz - 0.5) * (0.10 + 0.9 * cover * (1.0 - cover));
+    return vec3(cover, lean);
+}
+
 // How soaked the ground is in x, standing water in y. level is the sky light of the spot.
 // Plants count as ground that faces up but hold no puddles, leave y out for them.
 vec2 rainWetness(vec3 world, vec3 face, float level, float porosity) {
@@ -179,6 +209,7 @@ vec2 rainWetness(vec3 world, vec3 face, float level, float porosity) {
 struct Water {
     vec3 loss;   // light that gets lost on the way
     vec3 glow;   // light that is thrown to the side
+    float murk;  // 1 for an ordinary ocean, blurs what stands far away
 };
 
 // tint is the linear water color of the biome. Red disappears first, then green, and what is left is deep blue.
@@ -192,6 +223,7 @@ Water waterBody(vec3 tint) {
     Water water;
     water.loss = mix(vec3(0.290, 0.050, 0.044), biome.loss, WATER_TINT) * WATER_FOG;
     water.glow = mix(vec3(0.0020, 0.0122, 0.0140), biome.glow, WATER_TINT) * WATER_FOG;
+    water.murk = 1.0;
     return water;
 }
 
@@ -222,21 +254,27 @@ float sunkenWeight(float away) {
     return 1.0 - 0.8 * exp(-away / sunkenNear);
 }
 
-// The water around the camera. The game only sends its fog color, its difference to ordinary fog leads back to
-// the water color of swamps and warm seas. Seas that the loader knows get their own character on top.
-Water waterAround() {
-    // Only the lower part of the picture is under water, the game still sends the color of the air
-    if (isEyeInWater != 1) {
-        return plainWater();
-    }
+// The water color as the game sends it, only below the surface. It only sends its fog color, the difference to
+// ordinary fog leads back to the water color of swamps and warm seas. Seas that the loader knows get their own character.
+vec3 gameTint() {
     vec3 fog = hueOf(toLinear(fogColor) + 0.0005);
     vec3 tint = vec3(0.064, 0.233, 1.0) * sqrt(fog / vec3(0.060, 0.060, 1.0));
     // Coral reefs bright turquoise, cold seas glacial cyan, rivers emerald and swamps olive
     vec4 sea = vec4(0.10, 0.62, 1.00, 1.0) * seaWarm + vec4(0.17, 0.68, 0.94, 1.0) * seaCold;
     sea += vec4(0.07, 0.58, 0.62, 1.0) * seaRiver + vec4(0.42, 0.52, 0.16, 1.0) * seaSwamp;
-    tint = mix(tint, sea.rgb / max(sea.a, 1e-3), saturate(sea.a));
-    Water water = waterBody(tint);
+    return mix(tint, sea.rgb / max(sea.a, 1e-3), saturate(sea.a));
+}
 
+// The same color, remembered. While the surface runs through the picture the game switches to the color of the air
+// from one frame to the next, the water in the lower half must not.
+vec3 sunkenTint() {
+    vec4 last = texelFetch(colortex7, lightTexel(13), 0);
+    return last.a > 0.5 ? last.rgb : isEyeInWater == 1 ? gameTint() : vec3(0.050, 0.181, 0.776);
+}
+
+// Water of one color as it looks from inside
+Water sunkenWater(vec3 tint, float murk) {
+    Water water = waterBody(tint);
     // Blocks below the sea, in a lake inside a mountain the sky light tells instead
     float level = float(eyeBrightnessSmooth.y) / 240.0;
     float depth = max(62.0 - cameraPosition.y, 15.0 * (1.0 - level));
@@ -250,11 +288,96 @@ Water waterAround() {
 
     // Clear seas, the settings and the eyes thin the water out. The share that is thrown aside stays the same.
     const float clarity = UNDERWATER_CLARITY == 0 ? 1.25 : UNDERWATER_CLARITY == 1 ? 1.0 : 0.60;
-    float thick = (1.0 - 0.32 * seaWarm - 0.10 * seaCold + 0.12 * seaRiver + 0.70 * seaSwamp) * clarity;
-    thick *= 1.0 - 0.35 * underwaterAdapt();
+    water.murk = murk * clarity;
+    float thick = water.murk * (1.0 - 0.35 * underwaterAdapt());
     water.loss *= thick;
     water.glow *= thick;
     return water;
+}
+
+
+//////////////////// Two kinds of water ////////////////////
+
+// Where a river meets the sea the salty, cold and dark water is heavier and slides under the other one.
+// The mod NeptuneWater finds such places, this part draws them.
+
+Water mixWater(Water a, Water b, float share) {
+    return Water(mix(a.loss, b.loss, share), mix(a.glow, b.glow, share), mix(a.murk, b.murk, share));
+}
+
+float haloclinePower() {
+#ifdef HALOCLINE_LAYER
+    return saturate(neptuneWaterModActive) * saturate(neptuneHaloclineStrength);
+#else
+    return 0.0;
+#endif
+}
+
+// The light water on top and the dense water below it, twice the same without the mod
+void waterLayers(out Water top, out Water bottom) {
+    float ours = saturate(neptuneWaterModActive);
+    float murk = 1.0 - 0.32 * seaWarm - 0.10 * seaCold + 0.12 * seaRiver + 0.70 * seaSwamp;
+    vec3 tint = ours > 0.0 ? mix(sunkenTint(), neptuneWaterTopColor, ours) : sunkenTint();
+    top = sunkenWater(tint, mix(murk, clamp(neptuneWaterTopTurbidity, 0.2, 4.0), ours));
+    bottom = top;
+    if (haloclinePower() > 0.0) {
+        bottom = sunkenWater(neptuneWaterBottomColor, clamp(neptuneWaterBottomTurbidity, 0.2, 4.0));
+    }
+}
+
+// Slow waves between the two, where the layers rub against each other. A whole number of rounds fits into the hour.
+float haloclineWave(vec2 spot) {
+    vec2 way = neptuneWaterCurrentDir.xz + vec2(1e-3, 0.0);
+    way *= inversesqrt(dot(way, way));
+    float hour = frameTimeCounter / 3600.0;
+    float along = dot(spot, way) * 0.9 + 1.5 * valueNoise(spot * 0.21) - TAU * fract(420.0 * hour);
+    return 0.13 * sin(along) + 0.05 * sin(2.3 * along + dot(spot, vec2(-way.y, way.x)));
+}
+
+// Height of a point above the border in x, how fast a ray gets away from it in y
+vec2 haloclineGap(vec3 scene, vec3 direction) {
+    vec2 slope = neptuneWaterCurrentDir.xz * clamp(neptuneWaterCurrentDir.y, -0.5, 0.5);
+    float border = neptuneHaloclineY - cameraPosition.y + dot(clamp(scene.xz, -48.0, 48.0), slope);
+    return vec2(scene.y - border, direction.y - dot(direction.xz, slope));
+}
+
+float softRamp(float x) {
+    return x > 30.0 ? x : log(1.0 + exp(max(x, -60.0)));
+}
+
+// Share of the dense water on a way of this length. The border is soft, so this is the exact average along the ray, and
+// nothing jumps when the eye goes through it. For no way at all it is the share at the point.
+float haloclineShare(vec3 scene, vec3 direction, float path) {
+    float power = haloclinePower();
+    if (power <= 0.0) {
+        return 0.0;
+    }
+    vec2 gap = haloclineGap(scene, direction);
+    float cross = abs(gap.y) > 1e-3 ? -gap.x / gap.y : -1.0;
+    if (cross > 0.0 && cross < 40.0) {
+        gap.x -= haloclineWave((scene + direction * cross + cameraPosition).xz) * smoothstep(0.0, 1.5, cross) * exp(-cross / 12.0);
+    }
+    const float soft = 0.40;
+    float x = clamp(gap.x / soft, -400.0, 400.0);
+    float turn = gap.y * path / soft;
+    float share = abs(turn) < 0.01 ? 1.0 / (1.0 + exp(clamp(x, -60.0, 60.0))) : 1.0 - (softRamp(x + turn) - softRamp(x)) / turn;
+    return power * saturate(share);
+}
+
+// The water right at the eye
+Water waterAround() {
+    Water top;
+    Water bottom;
+    waterLayers(top, bottom);
+    return mixWater(top, bottom, haloclineShare(vec3(0.0), vec3(0.0, 1.0, 0.0), 0.0));
+}
+
+// The average of all the water between the eye and a point
+Water waterAlong(vec3 direction, float path) {
+    Water top;
+    Water bottom;
+    waterLayers(top, bottom);
+    return mixWater(top, bottom, haloclineShare(vec3(0.0), direction, path));
 }
 
 vec3 waterClear(Water water, float path) {

@@ -21,7 +21,7 @@
 #ifdef VERTEX
 
 void main() {
-    gl_Position = vec4(gl_MultiTexCoord0.xy * 2.0 - 1.0, 0.0, 1.0);
+    gl_Position = cornerQuad(gl_MultiTexCoord0.xy);
     prepareForward();
 }
 
@@ -64,10 +64,16 @@ void main() {
     // Away from the screen: sky where the sky light gets in, otherwise the average light of the place
     float access = skyAccess(s.light.y);
     SkyLight sky = frameSky(world, s.normal);
-    vec3 rest = lampColor(uv) * (lampFalloff(s.light.x) * lampPower * 0.6) + minimumLight();
+    vec3 rest = lampColor(uv, spot.scene, s.flatNormal) * (lampFalloff(s.light.x) * lampPower * 0.6) + minimumLight();
     vec3 around = mix(mirrorSky(ray), skyLight(sky, ray), smoothstep(0.15, 0.5, m.roughness)) * access + rest;
     if (s.material != HAND) {
         vec4 hit = traceScreen(spot.view, mat3(gbufferModelView) * ray, fract(noise.x + 0.37));
+#ifdef WALL_BOX
+        if (hit.w < 1.0) {
+            vec4 wall = traceWalls(spot.scene + 0.02 * s.flatNormal, ray, uv);
+            around = mix(around, wall.rgb, wall.a);
+        }
+#endif
         if (hit.w > 0.0) {
             vec3 found = min(texelFetch(colortex0, ivec2(hit.xy * viewSize), 0).rgb, vec3(60.0));
             around = mix(around, found, hit.w);

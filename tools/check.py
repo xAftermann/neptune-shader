@@ -20,7 +20,7 @@ BUTTONS = {"ABOUT", "TONEMAP", "AURORA", "GLOWING_ORES", "CLOUD_STYLE", "OUTLINE
            "UNDERWATER_DISTORTION", "ENTITY_SHADOWS", "INTERACTIVE_WATER_PHYSICS", "NETHER_PORTAL_STYLE",
            "LIGHT_FLICKER", "BLOOD_MOON", "COLOR_PROFILE", "DOF_MODE", "MOTION_BLUR", "ANAMORPHIC_FLARE", "INTERACTIVE_FOLIAGE",
            "SOLAR_ECLIPSE", "ELYTRA_SPEED_LINES", "GLINT_STYLE",
-           "UNDERWATER_CLARITY", "UNDERWATER_CAUSTICS", "UNDERWATER_MARINE_SNOW"}
+           "UNDERWATER_CLARITY", "UNDERWATER_CAUSTICS", "UNDERWATER_MARINE_SNOW", "WATER_TURBIDITY_BLUR", "CREATURE_DETAIL", "LUSH_FOLIAGE", "SEASONS"}
 
 PROGRAMS = {"shadow", "shadow_entities", "shadow_block", "final", "dh_terrain", "dh_water", "dh_generic", "dh_shadow", "deferred", "composite"}
 PROGRAMS |= {f"deferred{i}" for i in range(1, 3)} | {f"composite{i}" for i in range(1, 15)}
@@ -44,6 +44,9 @@ def preprocess(text, macros):
         word = line.split() or [""]
         if word[0] in ("#ifdef", "#ifndef"):
             stack.append((word[1] in macros) == (word[0] == "#ifdef"))
+        elif word[:2] == ["#if", "defined"]:
+            assert set(word[3::3]) <= {"&&"} and set(word[1::3]) == {"defined"}, line
+            stack.append(all(name in macros for name in word[2::3]))
         elif word[0] == "#if":
             name, op, number = word[1:4]
             assert op in (">", ">="), line
@@ -93,6 +96,14 @@ def read_options():
             fail(source.name, f"{name} iki kez tanımlı")
         options[name] = (default, values)
     return options
+
+
+def check_switches(options):
+    """The loaders only see a switch that a line of its own asks for, `#if defined` is not enough."""
+    code = "\n".join(p.read_text("utf-8") for p in SHADERS.rglob("*.glsl"))
+    for name, (_, values) in options.items():
+        if values is None and not re.search(rf"^\s*#ifn?def {name}$", code, re.M):
+            fail("settings.glsl", f"{name} hiçbir #ifdef satırında yok, menüde görünmez")
 
 
 def check_text(path):
@@ -195,7 +206,8 @@ def check_directives(entries):
                 fail(where, f"{key} bilinmeyen program")
             switched[world][name] = value
     for world in WORLDS[1:]:
-        if switched[world] != switched[""]:
+        # Only the Nether can leave out its shadow pass
+        if {k: v for k, v in switched[world].items() if world != "world-1/" or "shadow" not in k} != switched[""]:
             fail(where, f"{world} için program satırları eksik")
 
 
@@ -251,8 +263,10 @@ def read_ids(name, macros):
             fail(f"{name}.properties", f"bilinmeyen anahtar {key}")
             continue
         for item in value.split():
-            target, *states = [item] if item.startswith("%") else item.split(":")
-            ids.append((int(number[1]), target, dict(s.split("=") for s in states)))
+            parts = [item] if item.startswith("%") else item.split(":")
+            # The name of a mod may stand in front of the block
+            size = 2 if len(parts) > 1 and "=" not in parts[1] else 1
+            ids.append((int(number[1]), ":".join(parts[:size]), dict(s.split("=") for s in parts[size:])))
     numbers = [k for k, _ in properties(text, name)]
     for key in {k for k in numbers if numbers.count(k) > 1}:
         fail(f"{name}.properties", f"{key} iki kez yazılmış")
@@ -280,6 +294,21 @@ def check_ids():
     return lists
 
 
+def own_names():
+    """What our own mods add, by the name of the mod. Empty where their folders are missing."""
+    names = {}
+    for assets in (ROOT / "NeptuneMods").glob("*/common/src/main/resources/assets/*"):
+        lang = assets / "lang" / "en_us.json"
+        if (assets / "blockstates").is_dir() and lang.is_file():
+            mine = names.setdefault(assets.name, set())
+            mine |= {f"{assets.name}:{f.stem}" for f in (assets / "blockstates").glob("*.json")}
+            for key in json.loads(lang.read_text(encoding="utf-8")):
+                kind, _, rest = key.partition(f".{assets.name}.")
+                if kind in ("entity", "item") and "." not in rest:
+                    mine.add(f"{assets.name}:{rest}")
+    return names
+
+
 def check_names(lists, folder):
     names = {"block": set(), "item": set(), "entity": set()}
     jars = 0
@@ -304,9 +333,13 @@ def check_names(lists, folder):
     names["block"] |= {"grass_path", "lava_cauldron", "water_cauldron"}
     names["item"] |= names["block"]
     names["entity"] |= IRIS_ENTITIES
+    own = own_names()
     for kind, ids in lists.items():
         for number, target, _ in ids:
-            if target[0] != "%" and not target.startswith("trim_") and target not in names[kind]:
+            if ":" in target:
+                if target.split(":")[0] in own and target not in own[target.split(":")[0]]:
+                    fail(f"{kind}.properties", f"{number}: {target} o modda yok")
+            elif target[0] != "%" and not target.startswith("trim_") and target not in names[kind]:
                 fail(f"{kind}.properties", f"{number}: {target} kurulu sürümlerin hiçbirinde yok")
     print(f"{jars} sürümün adlarıyla karşılaştırıldı")
 
@@ -316,6 +349,7 @@ def main():
     for path in [*SHADERS.glob("*.properties"), *SHADERS.glob("lang/*.lang")]:
         check_text(path)
     options = read_options()
+    check_switches(options)
     text = (SHADERS / "shaders.properties").read_text("ascii")
     entries = properties(preprocess(text, {}), "shaders.properties")
     screens, profiles = check_menu(options, entries)

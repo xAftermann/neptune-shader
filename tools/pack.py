@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / "dist" / "Neptune_Shader.zip"
-KINDS = {".vsh", ".fsh", ".glsl", ".properties", ".lang", ".png", ".mcmeta"}
+KINDS = {".vsh", ".gsh", ".csh", ".fsh", ".glsl", ".properties", ".lang", ".png", ".mcmeta"}
 DATE = (2026, 1, 1, 0, 0, 0)
 
 

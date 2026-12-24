@@ -15,6 +15,7 @@
 #include "/lib/netheratmosphere.glsl"
 #include "/lib/water.glsl"
 #include "/lib/forward.glsl"
+#include "/lib/storm.glsl"
 
 #ifdef VERTEX
 
@@ -29,9 +30,9 @@ void main() {
     tint = gl_Color;
     scene = viewToScene((gl_ModelViewMatrix * gl_Vertex).xyz);
     // The wind pushes the curtains to the side
-    scene.xz += scene.y * vec2(-0.83, -0.5578) * (0.10 + 0.05 * sin(TAU * 360.0 * frameTimeCounter / 3600.0));
+    scene.xz += scene.y * -stormWay * (0.10 + 0.75 * min(STORM_STRENGTH, 1.0) * stormForce().y + 0.05 * sin(TAU * 360.0 * frameTimeCounter / 3600.0));
     gl_Position = gl_ProjectionMatrix * vec4(sceneToView(scene), 1.0);
-    gl_Position.xy += taaOffset() * gl_Position.w;
+    gl_Position = jittered(gl_Position);
     prepareForward();
 }
 
@@ -47,7 +48,8 @@ in vec3 scene;
 layout(location = 0) out vec4 outColor;
 
 void main() {
-    vec4 color = texture(gtexture, uv) * tint;
+    stayInside();
+    vec4 color = texture(gtexture, uv, textureBias) * tint;
     float away = length(scene);
     // Rain is blue in the texture of the game, snow is white
     float snow = smoothstep(0.28, 0.12, highest(color.rgb) - lowest(color.rgb));

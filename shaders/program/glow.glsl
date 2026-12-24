@@ -30,7 +30,7 @@ void main() {
     tint = gl_Color;
     vec3 view = (gl_ModelViewMatrix * gl_Vertex).xyz;
     gl_Position = gl_ProjectionMatrix * vec4(view, 1.0);
-    gl_Position.xy += taaOffset() * gl_Position.w;
+    gl_Position = jittered(gl_Position);
 #if defined GLINT && GLINT_STYLE == 1
     look = view;
 #endif
@@ -64,7 +64,7 @@ in vec3 look;
 // The stripes of the game only say where the glint goes. Its light is a band of deep blue, violet and cyan that flows
 // with the time and turns with the view, a few stars blink inside of it.
 vec4 cosmicGlint() {
-    vec4 stripe = texture(gtexture, uv) * tint;
+    vec4 stripe = texture(gtexture, uv, textureBias) * tint;
     float mask = highest(stripe.rgb) * stripe.a;
     vec3 eye = normalize(look);
     float t = frameTimeCounter * 0.35;
@@ -82,12 +82,13 @@ vec4 cosmicGlint() {
 layout(location = 0) out vec4 outGlow;
 
 void main() {
+    stayInside();
 #ifdef BOLT
     vec4 color = vec4(vec3(0.62, 0.70, 1.0), 1.0) * tint;
 #elif defined GLINT && GLINT_STYLE == 1
     vec4 color = cosmicGlint();
 #else
-    vec4 color = texture(gtexture, uv) * tint;
+    vec4 color = texture(gtexture, uv, textureBias) * tint;
 #endif
     vec3 glow = toLinear(color.rgb) * color.a;
     if (highest(glow) < 0.0005) {

@@ -6,6 +6,7 @@
 #define END
 #define FRAGMENT
 #define ENTITIES
+#define GROWING
 
 /* DRAWBUFFERS:0123 */
 

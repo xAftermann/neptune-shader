@@ -8,6 +8,7 @@
 #define FRAGMENT
 #define ENTITIES
 #define SPECTRAL
+#define GROWING
 
 /* DRAWBUFFERS:0123 */
 

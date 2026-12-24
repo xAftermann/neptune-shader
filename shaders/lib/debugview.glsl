@@ -21,7 +21,7 @@ vec3 debugPicture(vec2 uv, float exposure) {
     color = vec3(1.0 - data.r, data.g * 255.0 > 229.5 ? 1.0 : 0.0, data.a < 0.998 ? data.a : 0.0);
 #elif DEBUG_VIEW == 4
     // Near is white, black starts at 1000 blocks
-    color = vec3(1.0 - saturate(log2(1.0 + texelFetch(colortex5, pixel, 0).a) / 10.0));
+    color = vec3(1.0 - saturate(log2(1.0 + texelFetch(colortex5, ivec2(uv * screenSize), 0).a) / 10.0));
 #elif DEBUG_VIEW == 5
 #ifndef NETHER
     vec2 spot = (uv - 0.5) * vec2(aspectRatio, 1.0) + 0.5;

@@ -4,6 +4,11 @@
 
 // The surface of the water while it runs through the middle of the picture.
 // The game only knows above and below, this finds the line between them. Needs common, packing, noise, water and wake.
+//
+// INVARIANT: surfaceLift moves a point exactly like the vertex shader of program/water.glsl moves the mesh.
+// INVARIANT: only a level face of water counts, and only where the game agrees: under water the surface is above the eye,
+// in air below it. The walls of water next to glass, leaves and ice stand at every height, taking one of them for the
+// surface drew the whole picture dry for a frame at every block on the way up.
 
 #ifdef VERTEX
 
@@ -12,7 +17,9 @@ flat out vec4 waveCorners;
 
 // Everything that moves the mesh of the water at a point next to the camera
 float surfaceLift(vec2 spot, float level) {
-    return waveOffset(cameraPosition.xz + spot).y + wakeLift(vec3(spot.x, level, spot.y));
+    vec3 scene = vec3(spot.x, level, spot.y);
+    float calm = eyeCalm(scene);
+    return calm > 0.0 ? (waveOffset(cameraPosition.xz + spot).y + wakeLift(scene)) * calm : 0.0;
 }
 
 // Height of the surface below or above the camera, 1000 when it is not close.
@@ -21,10 +28,11 @@ void findWaterline() {
     waterline = 1000.0;
     waveCorners = vec4(0.0);
     float level = floor(cameraPosition.y) + 0.88888889 - cameraPosition.y;
-    if (isEyeInWater > 1 || abs(level) > 0.16) {
+    bool under = isEyeInWater == 1;
+    if (isEyeInWater > 1 || abs(level) > 0.16 || (under ? level < -0.02 : level > 0.02)) {
         return;
     }
-    float reach = isEyeInWater == 1 ? 24.0 : 1.5;
+    float reach = under ? 6.0 : 1.5;
     for (int i = 0; i < 40; i++) {
         float angle = 0.78539816 * float(i & 7);
         float away = 0.15 * exp2(1.3 * float(i >> 3));
@@ -40,11 +48,15 @@ void findWaterline() {
         }
         ivec2 pixel = min(ivec2(uv * viewSize), ivec2(viewSize) - 1);
         float depth = texelFetch(depthtex0, pixel, 0).r;
-        if (depth >= 1.0 || isHand(depth) || unpackSurface(texelFetch(colortex2, pixel, 0)).material != WATER) {
+        if (depth >= 1.0 || isHand(depth)) {
+            continue;
+        }
+        Surface s = unpackSurface(texelFetch(colortex2, pixel, 0));
+        if (s.material != WATER || abs(s.flatNormal.y) < 0.9) {
             continue;
         }
         vec3 found = viewToScene(screenToView(vec3((vec2(pixel) + 0.5) * pixelSize, depth)));
-        if (abs(found.y - level) < 0.15 && length(found) < reach) {
+        if (abs(found.y - spot.y) < 0.20 && length(found.xz - spot.xz) < 0.25 + 0.25 * away && length(found) < reach) {
             waterline = level;
             // The mesh only moves its corners, between them the surface is flat
             vec2 corner = -fract(cameraPosition.xz);

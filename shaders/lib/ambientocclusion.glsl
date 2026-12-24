@@ -17,7 +17,7 @@ float openSky(Spot spot, vec3 normal, vec2 noise) {
     vec3 v = normalize(-spot.view);
     // Reach of the search on the screen, close to the camera it would cover everything
     float reach = min(GTAO_RADIUS * 0.5 * gbufferProjection[1].y / spot.away, 0.28);
-    if (reach * viewHeight < 2.0) {
+    if (reach * viewSize.y < 2.0) {
         return 1.0;
     }
     vec2 uv = viewToScreen(spot.view).xy;
@@ -42,7 +42,7 @@ float openSky(Spot spot, vec3 normal, vec2 noise) {
         vec2 top = floorLine;
         for (int j = 0; j < GTAO_STEPS; j++) {
             float part = (float(j) + noise.y) / float(GTAO_STEPS);
-            part = part * part + 1.5 / (reach * viewHeight);
+            part = part * part + 1.5 / (reach * viewSize.y);
             vec2 offset = way * (part * reach) * vec2(1.0 / aspectRatio, 1.0);
             for (int k = 0; k < 2; k++) {
                 vec2 place = k == 0 ? uv + offset : uv - offset;

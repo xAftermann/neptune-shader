@@ -21,7 +21,7 @@ void main() {
     vec3 view = (gl_ModelViewMatrix * gl_Vertex).xyz;
     scene = mat3(gbufferModelViewInverse) * view;
     gl_Position = gl_ProjectionMatrix * vec4(view, 1.0);
-    gl_Position.xy += taaOffset() * gl_Position.w;
+    gl_Position = jittered(gl_Position);
 #else
     uv = vec2(0.0);
     tint = vec4(0.0);
@@ -44,10 +44,11 @@ in vec3 scene;
 layout(location = 0) out vec4 outGlow;
 
 void main() {
+    stayInside();
 #ifdef MODDED
     vec4 color = tint;
 #ifdef TEXTURED
-    color *= texture(gtexture, uv);
+    color *= texture(gtexture, uv, textureBias);
 #else
 #ifdef MC_RENDER_STAGE_SKY
     if (renderStage == MC_RENDER_STAGE_SKY) {

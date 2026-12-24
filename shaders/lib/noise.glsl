@@ -202,6 +202,10 @@ vec2 cellNoise(vec2 p, float time) {
 
 //////////////////// Stars ////////////////////
 
+// Lines of the picture that decide how small a star may get. In a smaller picture it would grow with the pixels, the
+// jitter still finds one that is a little finer than them.
+float starLines = sqrt(viewHeight * viewSize.y);
+
 // Random points on the sky. x is the brightness, the other three are random values of the star.
 // cells is the number of squares along one side of a cube around the camera, chance the part of them with a star.
 vec4 starLayer(vec3 direction, float cells, float chance, int layer) {
@@ -220,7 +224,7 @@ vec4 starLayer(vec3 direction, float cells, float chance, int layer) {
     }
     // The star keeps away from the border, so one square is enough
     vec2 offset = spot - vec2(cell) - (0.2 + 0.6 * dice.xy);
-    float radius = max(0.00105, 1.3 / (gbufferProjection[1].y * viewHeight)) * cells * 0.6366;
+    float radius = max(0.00105, 1.3 / (gbufferProjection[1].y * starLines)) * cells * 0.6366;
     float shape = exp(-dot(offset, offset) / (radius * radius));
     // Every step down in brightness has about four times as many stars
     float rare = dice.z / chance;
@@ -252,7 +256,7 @@ float meteor(vec3 direction, float every, float chance, int seed) {
         return 0.0;
     }
     float tail = exp(-16.0 * behind);
-    float wide = max(0.0016 * (0.35 + 0.65 * tail), 1.2 / (gbufferProjection[1].y * viewHeight));
+    float wide = max(0.0016 * (0.35 + 0.65 * tail), 1.2 / (gbufferProjection[1].y * starLines));
     return exp(-side * side / (wide * wide)) * tail * smoothstep(0.0, 0.12, age) * smoothstep(1.0, 0.55, age);
 }
 

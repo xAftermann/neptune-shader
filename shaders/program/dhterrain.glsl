@@ -14,6 +14,9 @@
 #include "/lib/lighting.glsl"
 #include "/lib/netheratmosphere.glsl"
 #include "/lib/materials.glsl"
+#ifdef FRAGMENT
+#include "/lib/seasons.glsl"
+#endif
 
 #ifdef VERTEX
 
@@ -24,6 +27,7 @@ flat out vec3 flatNormal;
 flat out vec4 finish;
 flat out float emission;
 flat out int material;
+flat out int growth;   // 1 leaves, 2 grass
 
 void main() {
     light = cleanLight((gl_TextureMatrix[1] * gl_MultiTexCoord1).xy);
@@ -32,7 +36,7 @@ void main() {
     scene = viewToScene(view);
     flatNormal = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * gl_Normal));
     gl_Position = gl_ProjectionMatrix * vec4(view, 1.0);
-    gl_Position.xy += taaOffset() * gl_Position.w;
+    gl_Position = jittered(gl_Position);
 
     material = FAR_TERRAIN;
     emission = 0.0;
@@ -57,6 +61,10 @@ void main() {
         emission = 0.5;
     }
 #endif
+    growth = block == 105 ? 1 : 0;
+#ifdef DISTANT_HORIZONS
+    growth = dhMaterialId == DH_BLOCK_GRASS ? 2 : growth;
+#endif
     finish = finishOf(block);
 #ifdef NETHER
     prepareSky();
@@ -72,6 +80,7 @@ flat in vec3 flatNormal;
 flat in vec4 finish;
 flat in float emission;
 flat in int material;
+flat in int growth;
 
 layout(location = 0) out vec4 outGlow;
 layout(location = 1) out vec4 outColor;
@@ -79,6 +88,7 @@ layout(location = 2) out vec4 outSurface;
 layout(location = 3) out vec4 outData;
 
 void main() {
+    stayInside();
     float away = length(scene);
     // Real chunks take over here, both overlap for a while
     if (away < far * mix(0.45, 0.60, gradientNoise(gl_FragCoord.xy, ditherFrame))) {
@@ -97,6 +107,14 @@ void main() {
         return;
     }
 
+#if SEASONS > 0 && defined OVERWORLD
+    // The color of a far face is that of the biome times the middle of the texture
+    if (growth == 1) {
+        seasonLeaves(color, saturate(color * 1.9), world);
+    } else if (growth == 2) {
+        seasonGrass(color, saturate(color * 1.7), world);
+    }
+#endif
 #ifdef DH_DETAIL
     // Grain like on the textures of real blocks, coarser steps survive further away
     vec3 spot = world + flatNormal * 0.02;

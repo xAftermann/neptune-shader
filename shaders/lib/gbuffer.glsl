@@ -129,7 +129,7 @@ bool remembered(Spot solid, vec2 before) {
         vec3 view = transform(gbufferPreviousModelView, solid.scene + cameraPosition - previousCameraPosition);
         expected = -view.z;
     }
-    float found = texelFetch(colortex5, ivec2(before * viewSize), 0).a;
+    float found = texelFetch(colortex5, ivec2(before * screenSize), 0).a;
     return abs(found - expected) < 0.06 * expected + 0.1;
 }
 
@@ -138,22 +138,44 @@ ivec2 fullPixel(ivec2 low) {
     return min(low * 2, ivec2(viewSize) - 1);
 }
 
-// Rain on a surface. The light pass and the reflections both need exactly the same result.
-void soak(inout Surface s, inout Material m, vec3 world, float wide) {
+// Rain and snow on a surface. The light pass and the reflections both need exactly the same result.
+// Gives back how much of the surface lies under snow.
+float soak(inout Surface s, inout Material m, vec3 world, float wide) {
     if (s.material == HAND || s.material == LAVA || s.material == UNLIT) {
-        return;
+        return 0.0;
     }
+    float white = 0.0;
+#ifndef NETHER
+    if (SNOW_COVER > 0.0) {
+        bool moves = isBeing(s.material);
+        bool thin = s.material == PLANT;
+        vec3 snow = snowCover(world, thin ? vec3(0.0, 1.0, 0.0) : s.flatNormal + (s.material == LEAVES ? vec3(0.0, 0.55, 0.0) : vec3(0.0)),
+            s.light, moves);
+        white = snow.x * (thin ? 0.55 : 1.0);
+        if (white > 0.0) {
+            m.albedo = mix(m.albedo, vec3(0.80, 0.84, 0.90), white);
+            m.f0 = mix(m.f0, vec3(0.02), white);
+            m.roughness = mix(m.roughness, 0.78, white);
+            m.alpha = m.roughness * m.roughness;
+            m.porosity *= 1.0 - white;
+            m.emission *= 1.0 - white;
+            vec3 top = normalize(s.flatNormal + vec3(snow.y, 0.0, snow.z));
+            s.normal = thin || moves ? s.normal : normalize(mix(s.normal, top, white));
+        }
+    }
+#endif
     vec2 wet = rainWetness(world, s.flatNormal, s.light.y, m.porosity);
     if (wet.x <= 0.0) {
-        return;
+        return white;
     }
-    bool ground = s.material != PLANT && s.material != LEAVES && s.material != ENTITY;
+    bool ground = s.material != PLANT && s.material != LEAVES && !isBeing(s.material);
     wet.y = ground ? wet.y : 0.0;
     addWater(m, wet.x, wet.y);
     if (wet.y > 0.0) {
         vec2 rings = rainRings(world.xz, wide);
         s.normal = normalize(mix(s.normal, s.flatNormal + vec3(rings.x, 0.0, rings.y), wet.y));
     }
+    return white;
 }
 
 #endif

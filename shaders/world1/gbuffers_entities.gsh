@@ -1,0 +1,11 @@
+#version 400 compatibility
+// Neptune Shader
+// woldan wno91x xafterman xaeonn
+// Copyright 2026. All rights reserved.
+
+#define END
+#define GEOMETRY
+#define ENTITIES
+#define GROWING
+
+#include "/program/objects.glsl"

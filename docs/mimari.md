@@ -22,6 +22,8 @@ NeptuneShader/
 ├── tools/
 │   ├── audit.py (6)              uniform, doku, çıkış ve include denetimi, programları bağlayarak bakar
 │   ├── check.py (1)              menü, dil, profil ve kimlik denetimi
+│   ├── checkbridge.py (ek)       NeptuneWater modunun uniform adlarını shader ile karşılaştırır
+│   ├── codekey.py (ek)          iki kaynağın derleyici için aynı kod olup olmadığını söyler, compile.py --all kullanır
 │   ├── compile.py (2)            bütün kodu ekran kartı sürücüsü ve shaderc ile derler
 │   ├── iris.py (ek)             kurulu Iris'in dönüştürdüğü kodu OpenGL 3.2 core ile derler
 │   ├── IrisPatch.java (ek)      iris.py'nin Iris'i çağıran parçası
@@ -54,8 +56,12 @@ NeptuneShader/
     │   ├── ambientocclusion.glsl (5)   reflections.glsl (5)       tonemapping.glsl (5)
     │   ├── bouncedlight.glsl (ek)      waterline.glsl (ek)        debugview.glsl (ek)       lens.glsl (ek)
     │   └── wake.glsl (ek)               crystal.glsl (ek)          cinema.glsl (ek)         foliage.glsl (ek)
+    │   │   creatures.glsl (ek)       lush.glsl (ek)             body.glsl (ek)           carry.glsl (ek)
+    │   │   fur.glsl (ek)             eyes.glsl (ek)             seasons.glsl (ek)        storm.glsl (ek)
+    │   │   lampfield.glsl (ek)       traits.glsl (ek)
     │       flame.glsl (ek)
     ├── program/                        her programın gövdesi, VERTEX ve FRAGMENT bölümleriyle
+    │   ├── spreadlight.glsl (ek)       compute, lamba ışığını yayar
     │   ├── shadow.glsl (4)             basic.glsl (4)             sky.glsl (4)
     │   ├── clouds.glsl (4)             terrain.glsl (4)           damagedblock.glsl (4)
     │   ├── textured.glsl (4)           objects.glsl (4)           water.glsl (4)
@@ -67,10 +73,10 @@ NeptuneShader/
     ├── *.vsh, *.fsh (4, 5)             modlu boyutlar, 45 program (aşağıdaki liste)
     ├── world0/*.vsh, *.fsh (4, 5)      Dünya, aynı 45 program
     ├── world1/*.vsh, *.fsh (4, 5)      End, aynı 45 program
-    └── world-1/*.vsh, *.fsh (4, 5)     Nether, gölge programları olmadan 43 program
+    └── world-1/*.vsh, *.fsh (4, 5)     Nether, `dh_shadow` olmadan 47 program
 ```
 
-Her programın bir `.vsh` ve bir `.fsh` dosyası vardır:
+Her programın bir `.vsh` ve bir `.fsh` dosyası vardır. Üç canlı programının (`gbuffers_entities`, `_glowing`, `_translucent`) bir de `.gsh` dosyası var, tüyü o çizer. `shadowcomp` tek bir `.csh` dosyasıdır:
 
 ```
 shadow
@@ -88,7 +94,7 @@ final
 ```
 
 Dosya adlarında alt çizgi yalnızca yükleyicinin zorunlu tuttuğu yerde var (`gbuffers_*`, `dh_*`, `en_US.lang`).
-Giriş dosyalarını `tools/entries.py` yazar: `#version 330 compatibility`, imza, boyut ve aşama tanımları, `.fsh` içinde `DRAWBUFFERS` satırı, gövdenin `#include` satırı. Elle değiştirilmezler, tablo araçtadır. `--check` ile karşılaştırılır.
+Giriş dosyalarını `tools/entries.py` yazar: `#version 330 compatibility` (`.gsh` 400, `.csh` 430), imza, boyut ve aşama tanımları, `.fsh` içinde `DRAWBUFFERS` satırı, gövdenin `#include` satırı. Elle değiştirilmezler, tablo araçtadır. `--check` ile karşılaştırılır.
 
 `DRAWBUFFERS` satırı gövdelere yazılmaz: OptiFine bu satırı `#if` bloklarına bakmadan metinden okur ve sonuncusunu alır.
 
@@ -130,6 +136,8 @@ Giriş dosyalarını `tools/entries.py` yazar: `#version 330 compatibility`, imz
 | colortex7, `lightTexel(10)` | aynı | 1 piksel | | atlama yeri x (64'te döner) | yer z | geçen saniye | güç | composite | water |
 | colortex7, `lightTexel(11)` | aynı | 1 piksel | | zeminin ıslaklığı 0-1 (`surfaceWetness`) | otomatik odak, log2 blok | boş | 1.0 değerler geçerli | composite | composite, composite14, deferred1, deferred2 |
 | colortex7, sağ yarı, `wakeCorner()` karesi | aynı | en çok 256 x 256 | | dalga yüksekliği | yüzeyin dikey hızı | köpük | 1 | composite | composite, composite1, water |
+| colortex7, `lightTexel(15)` - `(30)` | aynı | 16 piksel | | açık gökyüzünün 16 yönü R | G | B | 1 | composite | deferred, deferred1, composite (vertex) |
+| colortex7, `lightTexel(31)` | aynı | 1 piksel | | o 16 yönün güneş yönü x | y | z | 1 + kutup ışığı | composite | deferred, deferred1, composite (vertex) |
 
 | Gölge dokusu | Biçim | İçerik | Okuyan |
 |---|---|---|---|
@@ -190,7 +198,7 @@ Yüz (3 bit): 0-5 eksen yönleri, 6 bitki (yukarı), 7 gölgelendirme normalini 
 
 | Sıra | Program | Çözünürlük | Çıkış | İş |
 |---|---|---|---|---|
-| 1 | shadow, dh_shadow | gölge haritası | shadowtex0, shadowtex1, shadowcolor0 | bükülmüş gölge haritası, renkli geçirgenlik (Nether'da yok) |
+| 1 | shadow, dh_shadow | gölge haritası | shadowtex0, shadowtex1, shadowcolor0 | bükülmüş gölge haritası, renkli geçirgenlik. Nether'da yalnızca blokları kutuya yazar, `VOXEL_LIGHT` kapalıysa hiç çalışmaz |
 | 2 | gbuffers_skybasic, skytextured | tam | 0 | yalnızca modlu gökyüzü, kalanı atılır |
 | 3 | dh_terrain | tam | 0 1 2 3 | LOD arazisi |
 | 3 | dh_generic | tam | 0 (toplamalı) | LOD ışınları |
@@ -227,6 +235,7 @@ Opak programların hepsi `DRAWBUFFERS:0123` yazar. Işıma olmasa bile colortex0
 | 116 | şeker kamışı, rüzgarda durur, oyuncudan eğilir |
 | 120-123 | dikey zincir, asılı fener, asılı ruh feneri, asılı bakır fener |
 | 130-132 | parlayan böğürtlen, açık göz çiçeği, ateş böceği çalısı |
+| 209 | düşen su (`level` 8-15), her yerde 200 gibi sayılır, ayrıca şelale köpüğü alır |
 | 200-207 | su, boyalı cam, karartılmış cam, buz, balçık, bal, Nether portalı, saydam cam |
 | 300-307 | alev: meşale, fener, ateş, mum, fırın, kabak feneri, blaze eşyaları, kamp ateşi |
 | 310-313 | ruh ateşi: meşale, fener, ateş, kamp ateşi |
@@ -251,8 +260,26 @@ Opak programların hepsi `DRAWBUFFERS:0123` yazar. Işıma olmasa bile colortex0
 | 820-835 | ışıyan varlıklar |
 | 840-845 | ıslak deri, jöle, kar, demir golem, bakır golem, vagonlar |
 | 850 | tekneler |
+| 860-863 | uzun tüylüler (deve, yarasa, koklayıcı), koyun, papağan, cadı ve yağmacılar |
+| 869 | ince kanatlılar (Chloris kelebeği, güvesi, sineği) |
+| 870-883 | tür numarası, tüy boyu ve göz yeri buradan gelir: inek, mantar inek, kurt, tilki, kedi, at, keçi, tavşan, panda, kutup ayısı, lama, domuz, köylü, tavuk |
 
 Listede olmayan bloklar düz katı sayılır. Modlu ışık kaynakları Iris 1.7 ve üstünde `at_midBlock.w` değerinden, diğerlerinde ışık haritasından tanınır.
+
+
+`VOXEL_LIGHT` kutusu (`lampfield.glsl`): `cellImage` R32UI, blok numarası (12 bit), ışık seviyesi (4 bit), dolu blok (1 bit), her kare silinir. `fieldImageA` ve `fieldImageB` RGBA16F, rgb ışık, alfa şelale serpintisi, sırayla yazılır. Kutu 128 x 64 x 128 blok. `wallImage` R32UI 128 x 128 x 160, dolu blokların görünüşü (`packWall`): alt 64 kat herhangi bir yüz, üst 64 kat üst yüz, z 128'den sonrası 4 ve 16 blokluk odaların dolu olup olmadığı. colortex7 içindeki 14 numaralı nokta biriken karı saklar.
+
+
+Hız için alınan kararlar (hepsi test oyununda ekran kartı süresiyle ölçüldü):
+
+- Gökyüzü ışığının 16 yönü tek köşede art arda hesaplanınca her geçiş 0,05 ms ve üstü bekliyordu. composite onları yan yana 16 piksele yazar, sonraki kare yalnızca toplar. Güneşin yeri tutmazsa (ilk kare, saat atlaması) eski yol kullanılır.
+- Arazi ve canlı köşeleri özelliklerini `traits.glsl` ile birkaç tam sayıya sıkıştırır.
+- Yaprak arası huzmeler (`leafShafts`) yarım çözünürlüklü sis resmindedir, geçmişle karışır.
+- Yaprakların rüzgarı 80 ile 110 blok arasında söner.
+- `strandHere` içinde erken `return` kullanılmaz: AMD sürücüsü o zaman atılan piksellerin derinliğini de yazar, gövdede 8 x 8 piksellik delikler açılır.
+- `RENDER_SCALE` (1080p, RX 9070, HIGH, göl kıyısı): 100 iken 3,5 ms, 75 iken 2,6 ms, 50 iken 2,1 ms. Arazinin köşe işi değişmediği için kazanç pikselle aynı oranda değildir.
+- `WORLD_REFLECTIONS`: göl kıyısında 0,1 ms, ekranı dolduran demir zeminde ve havuzda 0,75 ms. Süreyi gölgeleme değil yürüyüş harcar, oda atlaması bunu yarıya yakın indirdi.
+- Nether'da renkli ışık 0,13 ms.
 
 
 ## 5. Ayarlar
@@ -283,6 +310,7 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define BLOCKLIGHT_KELVIN 2400 // [1800 2000 2200 2400 2600 2800 3200 4000 5000]
 #define COLORED_LIGHTS
 #define COLORED_LIGHT_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 2.00]
+#define VOXEL_LIGHT
 #define HANDHELD_LIGHT
 #define HANDHELD_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 2.00]
 #define EMISSION_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 2.00 3.00]
@@ -358,6 +386,10 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define AURORA_BRIGHTNESS 1.00 // [0.50 0.75 1.00 1.25 1.50 2.00]
 
 // Weather
+#define SEASONS 1 // [0 1 2 3 4 5]
+#define SEASON_DAYS 8 // [2 4 6 8 12 16 24 32]
+#define STORM_STRENGTH 1.00 // [0.00 0.50 0.75 1.00 1.50 2.00]
+#define SNOW_COVER 1.00 // [0.00 0.25 0.50 0.75 1.00]
 #define RAIN_PUDDLES 1.00 // [0.00 0.25 0.50 0.75 1.00 1.25 1.50]
 #define RAIN_RIPPLES
 #define RAIN_FOG 1.00 // [0.00 0.50 1.00 1.50 2.00]
@@ -383,9 +415,15 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define UNDERWATER_CAUSTICS 2 // [0 1 2]
 #define UNDERWATER_GODRAYS
 #define UNDERWATER_MARINE_SNOW 1 // [0 1]
+#define WATER_TURBIDITY_BLUR 1 // [0 1 2]
+#define HALOCLINE_LAYER
+#define SHORELINE_FOAM
+#define WATERFALLS
+#define NIGHT_BIOLUMINESCENCE
 #define SSR
 #define SSR_STEPS 16 // [8 12 16 24 32 48]
 #define BLOCK_REFLECTIONS
+#define WORLD_REFLECTIONS
 #define GLASS_REFRACTION
 
 // Nether
@@ -410,6 +448,7 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define BLOOM_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 2.00 3.00]
 #define BLOOM_RADIUS 1.00 // [0.50 0.75 1.00 1.25 1.50]
 #define TAA
+#define RENDER_SCALE 100 // [50 59 67 75 85 100]
 #define SHARPENING 0.50 // [0.00 0.25 0.50 0.75 1.00]
 #define SATURATION 1.00 // [0.70 0.80 0.90 1.00 1.10 1.20 1.30 1.40 1.50]
 #define VIBRANCE 1.00 // [0.70 0.80 0.90 1.00 1.10 1.20 1.30 1.40 1.50]
@@ -439,6 +478,11 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define CRYSTAL_IRIDESCENCE
 #define SNOW_SPARKLE 1.00 // [0.00 0.50 1.00 1.50 2.00]
 #define GLINT_STYLE 1 // [0 1]
+#define CREATURE_DETAIL 2 // [0 1 2]
+#define FUR_LAYERS 12 // [0 6 9 12 16 24]
+#define LIVING_EYES
+#define LUSH_FOLIAGE 2 // [0 1 2]
+#define FOREST_LIGHT
 
 // Frame around the selected block
 #define OUTLINE_STYLE 0 // [0 1 2 3]
@@ -478,7 +522,8 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 - Menü satırları (`screen`, `sliders`, `profile`) ön işlemciden geçmez, `#ifdef` içine yazılamaz. Devam eden satırların arasına yorum veya boş satır girmez.
 - Iris 1.16.5 sürümünde özel uniformlar, `separateEntityDraws`, `block_translucent` ve Distant Horizons yoktur. Özel uniformlar orada 0 okunur, hepsinin 0 değeri nötrdür.
 - `gbuffers_entities_translucent` ve `gbuffers_block_translucent` Iris 1.18 ve üstünde colortex4'e, diğerlerinde G-buffer'a yazar.
-- Iris, gölge geçişi olmayan boyutta `separateAo` uygulamaz. Nether'da oyunun AO değeri renge çarpılmış gelir.
+- Iris, gölge geçişi olmayan boyutta `separateAo` uygulamaz. `VOXEL_LIGHT` kapalıyken Nether'da oyunun AO değeri renge çarpılmış gelir, kod iki durumu da doğru okur.
+- Iris gölge geçişini yalnızca biri gölge haritasını okuyorsa çalıştırır. Nether onu okumaz, bu yüzden `shadow.enabled=true` gerekir.
 - End'de güneş açısı sabittir. Kara delik `shadowLightPosition` yönünde durur, `sunPathRotation` değeri 90 eksi `BLACK_HOLE_ELEVATION` olur.
 - 1.21.9 ve sonrasında End'in gökyüzü ışığı vardır, önceki sürümlerde yoktur. End ışıklandırması `lmcoord.y` değerine bağlanmaz.
 - Iris bir blokta bulunmayan özelliği yok sayar ve bütün durumları eşler. `creaking_heart` bu yüzden sürüme göre ayrılır.
@@ -617,7 +662,7 @@ Gölge geçişi `distortShadow(sceneToShadow(scene))` yazar, okuyan fonksiyonlar
 - Yeni buffer açılmadı, ızgara colortex7'nin boş duran köşesindedir. gbuffers ve composite önceki karenin ızgarasını okur, composite1 `FRESH_WAKE` ile yenisini.
 - `wakeAt` yalnızca `lightTexel(7).y` yüksekliğindeki suya dalga verir, üstteki ve alttaki havuzlar etkilenmez.
 - `historyCut` kamera bir karede 16 bloktan fazla gittiyse veya kare sayısı zinciri koptuysa doğrudur. TAA, pozlama, sis, lamba resmi, gökyüzü panoraması, ekran damlaları ve dalgalar o karede baştan başlar.
-- İsimler ve `text_display` colortex2'ye `TEXT` yazar: kamera titremesi almaz, TAA'da iz bırakmaz, parlaklığı pozlamaya göre sabittir, pus onu silmez. Körlük, karanlık, lav ve toz kar yine örter.
+- İsimler ve `text_display` colortex2'ye `TEXT` yazar: `RENDER_SCALE` 100 iken kamera titremesi almaz, TAA'da iz bırakmaz, parlaklığı pozlamaya göre sabittir, pus onu silmez. Körlük, karanlık, lav ve toz kar yine örter.
 - `FAIR_PLAY` parlayan cevherleri kapatır, mağara ve gece ışığını varsayılanın üstüne çıkarmaz.
 - `ENTITY_SHADOWS 1` gölge mesafesini `entityShadowDistanceMul` ile dörtte bire indirir, bunu yalnızca Iris okur. `gbuffers_entities_glowing` dosyasını OptiFine kullanır, Iris 1.8 parlayan canlıları `gbuffers_entities` ile çizer.
 
@@ -633,6 +678,15 @@ Gölge geçişi `distortShadow(sceneToShadow(scene))` yazar, okuyan fonksiyonlar
 - Lamba haleleri bloomun dördüncü seviyesinden gelir, yeni geçiş yoktur. Yazı pikselleri atlanır.
 - `cameraPicture` alan derinliğini ve hareket bulanıklığını tek döngüde, composite14 içinde toplar. Uzaklığı colortex5 alfa kanalından okur, (0,0) pikseli pozlama olduğu için atlanır. El ve yazılar bulanmaz.
 - `COLOR_PROFILE 0` görüntüye dokunmaz. `PVP_ESPORTS` değiştirdiği görünüm ayarlarını diğer profillere de yazdırır, profil değişince sis, birikinti, hale ve cevher ayarları varsayılana döner.
+
+### Ekran dışı yansıma ve çizim ölçeği
+
+- `traceWalls` ışını bloktan bloğa yürütür, boş odaları 4 ve 16 blokluk adımlarla atlar. Çarptığı yüzü tek renk olarak, güneş, gölge, gökyüzü ve lamba ışığıyla aydınlatır. Ekranda görünen şeyler `traceScreen` ile üstüne gelir.
+- Kutuya yalnızca blok boyunda kare yüzler yazılır. Levha, halı, çiçek ve canlılar bu yansımada görünmez, 64 bloktan uzağı da yoktur.
+- `RENDER_SCALE` 100'den küçükse dünya bütün bufferların sol alt köşesine çizilir. `viewSize` o köşenin, `screenSize` ekranın boyudur. taa.glsl'den sonraki her şey `screenSize` ile sayar.
+- Dünyayı çizen her program `jittered` veya `toCorner` ile köşeye yerleşir ve parça aşamasına `stayInside` ile başlar. Tam ekran geçişleri `cornerQuad` kullanır.
+- colortex5 her zaman ekran boyundadır. colortex6 ve colortex7'nin sisi köşede durur (`halfCorner`), gökyüzü, lamba resmi, `lightTexel` ve dalgaların yeri değişmez.
+- taa.glsl her karenin piksellerini titremeden önceki yerlerine göre tartar: ekran pikseline yakın düşen örnek çok, uzak düşen az sayılır. TAA kapalıysa resim yalnızca yumuşak büyütülür.
 
 ### Canlı ateş (Ek 6)
 

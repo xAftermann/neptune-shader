@@ -7,5 +7,6 @@
 #define VERTEX
 #define ENTITIES
 #define SPECTRAL
+#define GROWING
 
 #include "/program/objects.glsl"

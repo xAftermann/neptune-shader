@@ -7,5 +7,6 @@
 #define VERTEX
 #define ENTITIES
 #define SEETHROUGH
+#define GROWING
 
 #include "/program/objects.glsl"

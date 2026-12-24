@@ -101,20 +101,20 @@ vec3 speedLines(vec3 color, vec2 uv) {
 layout(location = 0) out vec4 result;
 
 void main() {
-    vec2 uv = gl_FragCoord.xy * pixelSize;
+    vec2 uv = gl_FragCoord.xy * screenPixel;
     vec3 color;
     vec3 shine = vec3(0.0);
     if (highest(lens.xyz) > 0.0 || sway > 0.001) {
         vec2 middle = uv - 0.5;
-        vec2 bent = clamp(uv + lensShift(uv, lens, sway, shine), pixelSize, 1.0 - pixelSize);
+        vec2 bent = clamp(uv + lensShift(uv, lens, sway, shine), screenPixel, 1.0 - screenPixel);
 #if DOF_MODE > 0 || MOTION_BLUR > 0
         color = cameraPicture(bent);
 #else
         color = textureLod(colortex5, bent, 0.0).rgb;
 #endif
         if (shine.y > 0.0) {
-            color.r = textureLod(colortex5, clamp(bent - middle * shine.y, pixelSize, 1.0 - pixelSize), 0.0).r;
-            color.b = textureLod(colortex5, clamp(bent + middle * shine.y, pixelSize, 1.0 - pixelSize), 0.0).b;
+            color.r = textureLod(colortex5, clamp(bent - middle * shine.y, screenPixel, 1.0 - screenPixel), 0.0).r;
+            color.b = textureLod(colortex5, clamp(bent + middle * shine.y, screenPixel, 1.0 - screenPixel), 0.0).b;
         }
         uv = bent;
     } else {
@@ -130,7 +130,7 @@ void main() {
     // Water scatters the light of lamps, they get a wide halo in there
     float share = min(0.075 * BLOOM_STRENGTH * (1.0 + 1.4 * sway), 0.6);
     color = mix(color, glow, share);
-    if (halo > 0.0 && unpackSurface(texelFetch(colortex2, ivec2(gl_FragCoord.xy), 0)).material != TEXT) {
+    if (halo > 0.0 && unpackSurface(texelFetch(colortex2, renderPixel(ivec2(gl_FragCoord.xy)), 0)).material != TEXT) {
         // The fourth level is wide and still holds its own part of the bloom. Only lamps are bright enough at night.
         vec3 wide = textureLod(colortex4, tileUv(uv, 4), 0.0).rgb * exposure;
         float bright = highest(wide);
@@ -144,7 +144,7 @@ void main() {
     color *= 1.0 + shine.x;
     if (shine.z > 0.0) {
         // Violet closes in from the corners, the middle stays clear
-        float edge = smoothstep(0.25, 0.85, length(gl_FragCoord.xy * pixelSize - 0.5) * 1.2);
+        float edge = smoothstep(0.25, 0.85, length(gl_FragCoord.xy * screenPixel - 0.5) * 1.2);
         color *= mix(vec3(1.0), vec3(0.50, 0.26, 0.72), 0.8 * edge * shine.z);
         color += vec3(0.050, 0.010, 0.110) * (edge * shine.z);
     }
@@ -155,11 +155,11 @@ void main() {
     result = vec4(saturate(toGamma(color)), 1.0);
 #if ELYTRA_SPEED_LINES > 0
     if (rush.z > 0.0) {
-        result.rgb = speedLines(result.rgb, gl_FragCoord.xy * pixelSize);
+        result.rgb = speedLines(result.rgb, gl_FragCoord.xy * screenPixel);
     }
 #endif
 #if DEBUG_VIEW > 0
-    result.rgb = debugPicture(gl_FragCoord.xy * pixelSize, exposure);
+    result.rgb = debugPicture(gl_FragCoord.xy * screenPixel, exposure);
 #endif
 }
 

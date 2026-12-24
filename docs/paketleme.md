@@ -52,7 +52,7 @@ python -B tools/pack.py
 
 Sonuç `dist/Neptune_Shader.zip` dosyasıdır. Araç zip'i geri okuyup kaynakla karşılaştırır, aynı kaynak her zaman aynı sha256 değerini verir.
 
-Bir ayar eklendiğinde veya silindiğinde `compile.py` bir kez de `--all` ile çalıştırılır, yarım saate yakın sürebilir.
+Bir ayar eklendiğinde veya silindiğinde `compile.py` bir kez de `--all` ile çalıştırılır, yaklaşık 5 dakika sürer. Derleyici için aynı olan kodu bir kez derler (`codekey.py`). `--all --full` hiçbir şeyi atlamaz, 20 dakikadan uzun sürer.
 
 
 ## 3. Kurulum

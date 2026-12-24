@@ -5,6 +5,8 @@
 // Puts sun, sky, lamps and held lights on a surface. Needs common, packing, color, pbr and shadows.
 // Light colors are irradiance divided by PI. White paper in the noon sun is about 8, next to a torch about 2.5.
 
+#include "/lib/lampfield.glsl"
+
 const float lampPower = 2.5 * BLOCKLIGHT_STRENGTH;
 const float glowPower = 10.0 * EMISSION_STRENGTH;
 
@@ -116,6 +118,9 @@ vec3 flameHue(float scale) {
 // Color of a light source, the numbers are those of block.properties and item.properties.
 // Flames follow the color temperature of the menu, everything else has its own color.
 vec3 lampHue(int id) {
+    if (id < 121 || id > 600) {
+        return flameHue(1.0);
+    }
     switch (id) {
         case 121: case 301: return flameHue(1.06);                                // lantern
         case 302: case 304: case 306: case 307: return flameHue(0.92);            // fire, furnace, blaze rod, campfire
@@ -168,11 +173,23 @@ vec3 lampHue(int id) {
 
 // Color of the lamps around a pixel. colortex7 stores hue times weight and the weight.
 // A little of the torch color is always in the mix, it takes over where no lamp is on the screen.
-vec3 lampColor(vec2 uv) {
+// The box of lampfield.glsl knows better, also behind corners. scene is the place and face the way out of the surface,
+// 0 for things without one.
+vec3 lampColor(vec2 uv, vec3 scene, vec3 face) {
     vec3 torch = flameHue(1.0);
 #ifdef COLORED_LIGHTS
     vec4 glow = textureLod(colortex7, glowUv(uv), 0.0) * COLORED_LIGHT_STRENGTH;
-    return (torch * 0.05 + glow.rgb) / (0.05 + glow.a);
+    vec3 color = (torch * 0.05 + glow.rgb) / (0.05 + glow.a);
+#if defined LAMP_FIELD && !defined FIELD_WRITER
+    float share = fieldShare(scene);
+    if (share > 0.0) {
+        vec3 field = fieldAt(scene + 0.5 * face).rgb;
+        float power = highest(field);
+        field = mix(torch, field / max(power, 1e-7) * highest(torch), min(COLORED_LIGHT_STRENGTH, 1.0));
+        color = mix(color, field, share * smoothstep(2e-6, 2e-5, power));
+    }
+#endif
+    return color;
 #else
     return torch;
 #endif
@@ -238,6 +255,57 @@ float tracedShare(float roughness) {
 }
 
 
+//////////////////// Forest ////////////////////
+
+// 1 while the eye stands under a half open roof like a crown of leaves, 0 in the open and in the dark. One layer of
+// leaves already takes one of the fifteen levels of sky light. Damp woods count a little even between the trees.
+float underCanopy() {
+#if defined FOREST_LIGHT && defined OVERWORLD
+    float level = float(eyeBrightnessSmooth.y) / 240.0;
+    float roof = smoothstep(0.996, 0.940, level);
+    float woods = 0.5 * smoothstep(0.10, 0.35, biomeHumidity);
+    return smoothstep(0.35, 0.62, level) * max(roof, woods);
+#else
+    return 0.0;
+#endif
+}
+
+
+//////////////////// Living things ////////////////////
+
+#if CREATURE_DETAIL > 0
+// Fine hairs stand out of a coat and light up along its outline, brightest when the light stands behind the animal
+vec3 fuzzLight(Surface s, Material m, vec3 v, KeyLight key, Shadow shadow, vec3 around) {
+    float edge = 1.0 - saturate(dot(s.normal, v));
+    edge *= edge;
+    float against = saturate(-dot(v, key.direction));
+    float halo = against * against * exp(-1.6 * shadow.thickness);
+    float front = saturate(dot(s.normal, key.direction)) * highest(shadow.light);
+    vec3 hair = mix(m.albedo, vec3(0.25), 0.3);
+    return hair * ((key.color * (1.9 * halo + 0.45 * front) + around * 0.7) * edge);
+}
+
+// Light enters the skin and comes out beside the spot, the border between light and shade turns warm and soft
+vec3 skinLight(Surface s, Material m, KeyLight key, Shadow shadow) {
+    float nl = dot(s.normal, key.direction);
+    float band = smoothstep(-0.65, 0.15, nl) * smoothstep(0.80, 0.05, nl);
+    float reached = nl > 0.05 ? highest(shadow.light) : exp(-2.5 * shadow.thickness);
+    return m.albedo * key.color * vec3(0.24, 0.075, 0.045) * (band * reached);
+}
+#endif
+
+#if LUSH_FOLIAGE > 0
+// Looking toward the sun a thin leaf glows from behind, yellow green and much brighter than its lit side
+vec3 leafGlow(Material m, vec3 v, KeyLight key, Shadow shadow) {
+    float against = saturate(-dot(v, key.direction));
+    float glow = against * against * (0.35 + 0.65 * against) * exp(-0.8 * shadow.thickness);
+    float green = smoothstep(0.0, 0.03, m.albedo.g - m.albedo.r);
+    vec3 passed = m.albedo * mix(vec3(1.4, 1.1, 1.1), vec3(1.6, 1.9, 0.65), green);
+    return key.color * passed * (glow * m.subsurface * SUBSURFACE * (LUSH_FOLIAGE == 2 ? 1.5 : 0.8));
+}
+#endif
+
+
 //////////////////// Surfaces ////////////////////
 
 // Light that entered on the other side. The first part lights the skin, the second goes three times deeper.
@@ -278,6 +346,23 @@ vec3 shadeSurface(Surface s, Material m, vec3 v, KeyLight key, Shadow shadow, Sk
     if (through > 0.0) {
         color += key.color * throughLight(m, v, key.direction, shadow.thickness) * through;
     }
+#if CREATURE_DETAIL > 0
+    if (isBeing(s.material)) {
+        // The sunlit ground throws warm light up into bellies and chins
+        float up = saturate(0.55 - n.y) * access * smoothstep(0.0, 0.3, key.direction.y);
+        color += m.albedo * key.color * vec3(0.042, 0.042, 0.034) * up;
+    }
+    if (s.material == FUR) {
+        color += fuzzLight(s, m, v, key, shadow, around);
+    } else if (s.material == SKIN) {
+        color += skinLight(s, m, key, shadow);
+    }
+#endif
+#if LUSH_FOLIAGE > 0
+    if ((s.material == LEAVES || s.material == PLANT) && m.subsurface > 0.0) {
+        color += leafGlow(m, v, key, shadow);
+    }
+#endif
     return color;
 }
 
@@ -355,7 +440,7 @@ float rimLight(vec2 uv, vec3 view, vec3 light) {
     vec2 way = light.xy * away + view.xy * light.z;
     way *= inversesqrt(dot(way, way) + 1e-8);
     // Two pixels on a full HD screen, far away it gets thinner
-    float wide = clamp(0.025 * gbufferProjection[1].y * viewHeight / away, 1.0, max(viewHeight / 540.0, 1.0));
+    float wide = clamp(0.025 * gbufferProjection[1].y * viewSize.y / away, 1.0, max(viewSize.y / 540.0, 1.0));
     float line = 0.0;
     for (int i = 1; i <= 2; i++) {
         vec2 spot = uv + way * pixelSize * (wide * float(i) * 0.5 + 0.5);

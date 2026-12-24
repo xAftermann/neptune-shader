@@ -4,33 +4,43 @@
 
 # python tools/compile.py [--all] [.minecraft folder]
 # Compiles the pack with the installed graphics driver, warnings count as errors. Windows only.
-# --all also switches every option once, programs only with the options that their own code or materials, waving,
-# parallax and forward mention. With a .minecraft folder the reference compiler
+# --all also switches every option once. Sources that end up as the same code for the compiler are only compiled once
+# (codekey.py), and several processes share the work. --all --full is the old slow way that compiles every one of them.
+# --only=text takes the programs with that text in their name, --loader=0 to 2 one loader, --jobs=6 the processes,
+# --set=NAME=value,NAME=off starts from other options.
+# With a .minecraft folder the reference compiler
 # that newer game versions ship (shaderc) checks the same sources a second time.
 
 import ctypes
+import hashlib
+import os
 import re
 import sys
 from ctypes import c_char_p, c_int, c_size_t, c_uint, c_void_p
+from functools import lru_cache
+from multiprocessing import Pool
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check import SHADERS, read_options
+from codekey import Unsure, reduce
 
-VERTEX, FRAGMENT = 0x8B31, 0x8B30
+VERTEX, GEOMETRY, FRAGMENT, COMPUTE = 0x8B31, 0x8DD9, 0x8B30, 0x91B9
+ENDINGS = {VERTEX: ".vsh", GEOMETRY: ".gsh", FRAGMENT: ".fsh"}
 WORLDS = {"world0": "OVERWORLD", "world-1": "NETHER", "world1": "END"}
 LIBRARIES = "common noise packing color pbr shadows lighting volumetricclouds overworldsky endsky netheratmosphere water volumetrics materials forward wake waterline gbuffer ambientocclusion bouncedlight reflections bloom tonemapping lens cinema crystal debugview".split()
 
 # Libraries that only make sense inside of a program
 OWN = {"materials", "waving", "parallax", "forward", "portal", "gbuffer", "ambientocclusion", "reflections", "bloom", "tonemapping",
-       "bouncedlight", "waterline", "debugview", "lens", "wake", "cinema", "crystal", "foliage"}
+       "bouncedlight", "waterline", "debugview", "lens", "wake", "cinema", "crystal", "foliage", "creatures", "fur", "eyes", "lush", "seasons", "storm", "lampfield"}
 
 DH_BLOCKS = "UNKNOWN LEAVES STONE WOOD METAL DIRT LAVA DEEPSLATE SNOW SAND TERRACOTTA NETHER_STONE WATER GRASS AIR ILLUMINATED".split()
 LOADERS = {
     "OptiFine 1.16.5": ["MC_VERSION 11605"],
     "OptiFine 1.21.4": ["MC_VERSION 12104", "MC_RENDER_STAGE_SKY 1", "MC_RENDER_STAGE_OUTLINE 14"],
     "Iris 1.21.11": ["MC_VERSION 12111", "IS_IRIS", "IRIS_VERSION 11005", "DISTANT_HORIZONS", "MC_RENDER_STAGE_SKY 1",
-                     "MC_RENDER_STAGE_OUTLINE 14", "IRIS_FEATURE_BLOCK_EMISSION_ATTRIBUTE"]
+                     "MC_RENDER_STAGE_OUTLINE 14", "IRIS_FEATURE_BLOCK_EMISSION_ATTRIBUTE",
+                     "IRIS_FEATURE_CUSTOM_IMAGES", "IRIS_FEATURE_COMPUTE_SHADERS"]
     + [f"DH_BLOCK_{name} {i}" for i, name in enumerate(DH_BLOCKS)],
 }
 COMMON = ["MC_GL_VERSION 460", "MC_GLSL_VERSION 460", "MC_OS_WINDOWS", "MC_GL_VENDOR_AMD", "MC_GL_RENDERER_RADEON",
@@ -133,6 +143,11 @@ class Reference:
         return message.strip()
 
 
+@lru_cache(None)
+def read(path):
+    return path.read_text("utf-8")
+
+
 def expand(text, name, defines=(), options=None):
     """Resolves includes like the loaders do. Returns the source and the origin of every line."""
     lines, origin = [], []
@@ -144,7 +159,7 @@ def expand(text, name, defines=(), options=None):
             include = re.match(r'\s*#include\s+"([^"]+)"', line)
             if include:
                 path = SHADERS / include[1].lstrip("/") if include[1][0] == "/" else (SHADERS / name).parent / include[1]
-                add(path.read_text("utf-8"), path.relative_to(SHADERS).as_posix(), depth + 1)
+                add(read(path), path.relative_to(SHADERS).as_posix(), depth + 1)
                 continue
             if options:
                 line = change(line, options)
@@ -180,7 +195,7 @@ def concerned(name, text, option):
         for path in re.findall(r'#include "/((?:program|lib)/\w+\.glsl)"', source):
             if path not in seen and (path.startswith("program/") or Path(path).stem in OWN):
                 seen.add(path)
-                queue.append((SHADERS / path).read_text("utf-8"))
+                queue.append(read(SHADERS / path))
     return False
 
 
@@ -197,15 +212,122 @@ def library_sources():
     for world in ["OVERWORLD", "OVERWORLD\n#define MODDED", "NETHER", "END"]:
         head = f"#version 330 compatibility\n#define {world}\n"
         yield (f"lib {world.split()[-1]}",
-               head + "#define VERTEX\n" + body + "void main() {\n    gl_Position = vec4(0.0, 0.0, 0.0, 1.0);\n}\n",
-               head + "#define FRAGMENT\n" + body
-               + "layout(location = 0) out vec4 result;\nvoid main() {\n    result = vec4(1.0);\n}\n")
+               {VERTEX: head + "#define VERTEX\n" + body + "void main() {\n    gl_Position = vec4(0.0, 0.0, 0.0, 1.0);\n}\n",
+                FRAGMENT: head + "#define FRAGMENT\n" + body
+                + "layout(location = 0) out vec4 result;\nvoid main() {\n    result = vec4(1.0);\n}\n"})
 
 
 def pack_sources():
     for world in ["", *WORLDS]:
         for path in sorted((SHADERS / world).glob("*.vsh")):
-            yield (f"{world}/{path.stem}".lstrip("/"), path.read_text("utf-8"), path.with_suffix(".fsh").read_text("utf-8"))
+            yield f"{world}/{path.stem}".lstrip("/"), stages(path)
+        for path in sorted((SHADERS / world).glob("*.csh")):
+            yield f"{world}/{path.stem}".lstrip("/"), {COMPUTE: path.read_text("utf-8")}
+
+
+def stages(path):
+    """Sources of all stages that a program has, path is the one of its vertex shader."""
+    found = {kind: path.with_suffix(ending) for kind, ending in ENDINGS.items()}
+    return {kind: file.read_text("utf-8") for kind, file in found.items() if kind != GEOMETRY or file.exists()}
+
+
+def prepare(name, kind, text, macros, options):
+    """Source of one stage as the loader hands it to the driver."""
+    source, origin = expand(text, name, macros + COMMON, options)
+    if Path(name).name.startswith("dh_") and kind == VERTEX:
+        # The loader adds this line by itself
+        source = re.sub(r"^#version.*$", r"\g<0> \n#define dhMaterialId int(gl_Vertex.w)", source, count=1, flags=re.M)
+        origin.insert(1, "loader")
+    return source, origin
+
+
+def variants_of(default, values):
+    return [not default] if values is None else sorted({values[0], values[-1]} - {default})
+
+
+def survey(task):
+    """All different programs that one entry file can become. Gives (key, options) pairs."""
+    loader, name, texts, fixed = task
+    options = read_options()
+
+    def look(changes):
+        keys, touched = [], set()
+        for kind, text in texts.items():
+            source, _ = prepare(name, kind, text, LOADERS[loader], {**fixed, **changes})
+            try:
+                key, names = reduce(source.split("\n"), options)
+            except Unsure:
+                key, names = source, set(options)
+            keys.append(hashlib.sha256(f"{kind}\n{key}".encode()).hexdigest())
+            touched |= names
+        return tuple(keys), touched
+
+    key, touched = look({})
+    found = [(key, {})]
+    whole = "".join(texts.values())
+    for option in sorted(touched):
+        # The other libraries are tested with this option in the programs of library_sources
+        if option not in fixed and (name.startswith("lib ") or concerned(name, whole, option)):
+            found += [(look({option: value})[0], {option: value}) for value in variants_of(*options[option])]
+    return loader, name, texts, found
+
+
+def build(task):
+    """Compiles the variants of one entry file, stages that several of them share only once."""
+    loader, name, texts, wanted, fixed, folder = task
+    driver, reference = Driver(), Reference(folder) if folder else None
+    failed, shaders = [], {}
+    for keys, options in wanted:
+        where = f"{loader}, {name}, {options or 'varsayılan'}"
+        built = []
+        for key, (kind, text) in zip(keys, texts.items()):
+            if key not in shaders:
+                source, origin = prepare(name, kind, text, LOADERS[loader], {**fixed, **options})
+                number, good, log = driver.shader(kind, source)
+                log = second_opinion(reference, kind, source, log)
+                shaders[key] = number
+                if log or not good:
+                    failed.append((locate(log, origin) or "derlenmedi", where))
+            built.append(shaders[key])
+        program, good, log = driver.program(*built)
+        if log or not good:
+            failed.append((log or "bağlanmadı", where))
+        driver.delete(program)
+    driver.delete(0, *shaders.values())
+    return len(wanted), failed
+
+
+def second_opinion(reference, kind, source, log):
+    if reference and reference.dll and kind in (VERTEX, FRAGMENT) and "gl_Vertex" not in source and "ftransform" not in source:
+        return "\n".join(filter(None, [log, reference.check(kind, source.replace("gl_MultiTexCoord0", "vec4(gl_VertexID)"))]))
+    return log
+
+
+def quick(loaders, sources, fixed, folder, jobs):
+    """Every option once, but no code twice."""
+    tasks = [(loader, name, texts, fixed) for loader, macros in loaders for name, texts in sources
+             if not Path(name).name.startswith("dh_") or "DISTANT_HORIZONS" in macros]
+    seen, work, total = set(), [], 0
+    # The driver gives its memory back late, so no process lives long
+    with Pool(jobs, maxtasksperchild=12) as pool:
+        for loader, name, texts, found in pool.imap(survey, tasks, chunksize=2):
+            total += len(found)
+            wanted = []
+            for keys, options in found:
+                if keys not in seen:
+                    seen.add(keys)
+                    wanted.append((keys, options))
+            if wanted:
+                work.append((loader, name, texts, wanted, fixed, folder))
+        print(f"{total} çeşitten {len(seen)} tanesi farklı kod, {len({key for keys in seen for key in keys})} farklı aşama", flush=True)
+        if "--count" in sys.argv:
+            return {}, 0
+        failed, count = {}, 0
+        for number, errors in pool.imap_unordered(build, sorted(work, key=lambda w: -len(w[3]))):
+            count += number
+            for log, where in errors:
+                failed.setdefault(log, where)
+    return failed, count
 
 
 def main():
@@ -215,33 +337,35 @@ def main():
     reference = Reference(folders[0]) if folders else None
     print(driver.name + (", shaderc" if reference and reference.dll else ""))
 
+    given = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+    fixed = dict(pair.split("=", 1) for pair in given.get("set", "").split(",") if pair)
+    fixed = {name: {"on": True, "off": False}.get(value, value) for name, value in fixed.items()}
+    sources = [s for s in [*library_sources(), *pack_sources()] if given.get("only", "") in s[0]]
+    loaders = list(LOADERS.items())
+    loaders = loaders if "loader" not in given else [loaders[int(given["loader"])]]
+    if "--all" in sys.argv and "--full" not in sys.argv:
+        jobs = int(given.get("jobs", max(1, min(6, os.cpu_count() // 2))))
+        return report(*quick(loaders, sources, fixed, folders[0] if folders else None, jobs))
     variants = [{}]
     if "--all" in sys.argv:
         for name, (default, values) in read_options().items():
-            others = [not default] if values is None else {values[0], values[-1]} - {default}
-            variants += [{name: value} for value in sorted(others)]
+            variants += [{name: value} for value in variants_of(default, values)]
 
     failed, count = {}, 0
-    sources = [*library_sources(), *pack_sources()]
-    for loader, macros in LOADERS.items():
+    for loader, macros in loaders:
         for options in variants:
-            for name, vertex, fragment in sources:
-                if options and not name.startswith("lib ") and not concerned(name, vertex + fragment, *options):
+            for name, texts in sources:
+                if options and not name.startswith("lib ") and not concerned(name, "".join(texts.values()), *options):
                     continue
                 # Distant Horizons only runs on Iris
                 far = Path(name).name.startswith("dh_")
                 if far and "DISTANT_HORIZONS" not in macros:
                     continue
                 built = []
-                for kind, text in ((VERTEX, vertex), (FRAGMENT, fragment)):
-                    source, origin = expand(text, name, macros + COMMON, options)
-                    if far and kind == VERTEX:
-                        # The loader adds this line by itself
-                        source = re.sub(r"^#version.*$", r"\g<0> \n#define dhMaterialId int(gl_Vertex.w)", source, count=1, flags=re.M)
-                        origin.insert(1, "loader")
+                for kind, text in texts.items():
+                    source, origin = prepare(name, kind, text, macros, {**fixed, **options})
                     number, good, log = driver.shader(kind, source)
-                    if reference and reference.dll and "gl_Vertex" not in source and "ftransform" not in source:
-                        log = "\n".join(filter(None, [log, reference.check(kind, source.replace("gl_MultiTexCoord0", "vec4(gl_VertexID)"))]))
+                    log = second_opinion(reference, kind, source, log)
                     if log or not good:
                         failed.setdefault(locate(log, origin) or "derlenmedi", f"{loader}, {name}, {options or 'varsayılan'}")
                     built.append(number)
@@ -250,6 +374,10 @@ def main():
                     failed.setdefault(log or "bağlanmadı", f"{loader}, {name}, {options or 'varsayılan'}")
                 driver.delete(program, *built)
                 count += 1
+    return report(failed, count)
+
+
+def report(failed, count):
     for log, where in failed.items():
         print(f"\n{where}\n{log}")
     print(f"{count} program derlendi, " + (f"{len(failed)} farklı hata" if failed else "sorun yok"))

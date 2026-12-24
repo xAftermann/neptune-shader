@@ -32,7 +32,7 @@ void main() {
     scene = viewToScene(view);
     flatNormal = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * gl_Normal));
     gl_Position = gl_ProjectionMatrix * vec4(view, 1.0);
-    gl_Position.xy += taaOffset() * gl_Position.w;
+    gl_Position = jittered(gl_Position);
     material = TRANSLUCENT;
 #ifdef DISTANT_HORIZONS
     material = dhMaterialId == DH_BLOCK_WATER ? WATER : TRANSLUCENT;
@@ -52,6 +52,7 @@ layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outSurface;
 
 void main() {
+    stayInside();
     float away = length(scene);
     vec2 noise = blueNoise2(ivec2(gl_FragCoord.xy), ditherFrame);
     // Near water ends in front of the last chunks. Solid blocks of the game are in another depth buffer.

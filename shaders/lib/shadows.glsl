@@ -158,7 +158,7 @@ Shadow softShadow(vec3 scene, vec3 normal, float nl, bool thin, float beyond, ve
     }
 
     // Far away the soft edge is only a few pixels wide and needs fewer samples
-    float pixels = radius * gbufferProjection[1].y * 0.5 * viewHeight / max(length(scene), 0.1);
+    float pixels = radius * gbufferProjection[1].y * 0.5 * viewSize.y / max(length(scene), 0.1);
     int count = clamp(int(ceil(pixels)), min(4, SHADOW_SAMPLES), SHADOW_SAMPLES);
 
     vec3 light = vec3(0.0);

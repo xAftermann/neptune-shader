@@ -419,17 +419,43 @@ vec3 addClouds(vec3 sky, vec3 space, vec3 direction, vec3 clouds) {
     return (sky + space) * clouds.b + light * air + sky * ((1.0 - clouds.b) * (1.0 - air));
 }
 
+#ifndef MODDED
+
+// Before clouds, rain and lightning
+vec3 clearSky(vec3 direction) {
+    vec3 sky = airLight(direction, 6);
+    // Even a night without moon is not black, the air itself glows a little
+    float low = 1.0 - saturate(direction.y);
+    sky += nightHue * ((0.6 + 0.9 * low * low) * nightLight);
+    return sky + vec3(0.0010, 0.0060, 0.0048) * (skyState.y * saturate(direction.y * 3.0));
+}
+
+// The light of the sky is the average of 16 directions. One vertex needs long for all of them, and three passes want
+// the result. So composite writes them side by side into 16 pixels, and the next frame only has to add them up.
+vec3 skySample(int index) {
+    float height = (float(index) + 0.5) / 16.0;
+    float angle = 2.39996323 * float(index);
+    vec2 side = vec2(cos(angle), sin(angle)) * sqrt(1.0 - height * height);
+    return vec3(side.x, height, side.y);
+}
+
+// Position of the sun that belongs to the 16 pixels
+vec4 skyStamp() {
+    return vec4(sunVector, 1.0 + skyState.y);
+}
+
+vec4 storeSky(int index) {
+    return index < 16 ? vec4(clearSky(skySample(index)), 1.0) : skyStamp();
+}
+
+#endif
+
 // Without sun, moon and stars. For fog, reflections and the light of the sky.
 vec3 softSky(vec3 direction) {
 #ifdef MODDED
     return mix(toLinear(fogColor), toLinear(skyColor), smoothstep(-0.05, 0.45, direction.y)) * 1.6;
 #else
-    vec3 sky = airLight(direction, 6);
-    // Even a night without moon is not black, the air itself glows a little
-    float low = 1.0 - saturate(direction.y);
-    sky += nightHue * ((0.6 + 0.9 * low * low) * nightLight);
-    sky += vec3(0.0010, 0.0060, 0.0048) * (skyState.y * saturate(direction.y * 3.0));
-    return coverSky(sky, direction);
+    return coverSky(clearSky(direction), direction);
 #endif
 }
 
@@ -438,7 +464,7 @@ vec3 renderSky(vec3 direction, vec4 clouds, vec2 noise) {
 #ifdef MODDED
     return softSky(direction);
 #else
-    float pixelAngle = 2.0 / (gbufferProjection[1].y * viewHeight);
+    float pixelAngle = 2.0 / (gbufferProjection[1].y * viewSize.y);
     vec3 sky = airLight(direction, 9);
 #if SOLAR_ECLIPSE > 0
     // Outside of the shadow of the moon the sun still shines, that ring glows orange all around the horizon
@@ -556,14 +582,18 @@ void prepareSky() {
     skyState.y = AURORA_BRIGHTNESS * smoothstep(-0.10, -0.24, sunVector.y) * max(biomeFrost, biomeSnow);
 #endif
 
-    // Average of the clear sky
+    // Average of the clear sky. In the first frame, or when the time of day has jumped, there is nothing to read.
     SkyLight sky = SkyLight(vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0));
-    for (int i = 0; i < 16; i++) {
-        float height = (float(i) + 0.5) / 16.0;
-        float angle = 2.39996323 * float(i);
-        vec2 side = vec2(cos(angle), sin(angle)) * sqrt(1.0 - height * height);
-        vec3 direction = vec3(side.x, height, side.y);
-        addSky(sky, direction, softSky(direction), 1.0 / 32.0);
+    vec4 change = texelFetch(colortex7, lightTexel(31), 0) - skyStamp();
+    bool stored = dot(change, change) < 0.0002;
+    if (stored) {
+        for (int i = 0; i < 16; i++) {
+            addSky(sky, skySample(i), texelFetch(colortex7, lightTexel(15 + i), 0).rgb, 1.0 / 32.0);
+        }
+    } else {
+        for (int i = 0; i < 16; i++) {
+            addSky(sky, skySample(i), clearSky(skySample(i)), 1.0 / 32.0);
+        }
     }
 
     // Thick clouds let a part of all that light through and mix its colors

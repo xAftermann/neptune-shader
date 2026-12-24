@@ -66,9 +66,9 @@ void main() {
     vec2 side = vec2(-way.y, way.x);
     side = side.x < 0.0 ? -side : side;
     side *= (gl_VertexID & 1) == 0 ? 1.0 : -1.0;
-    gl_Position.xy += side * pixelSize * (wide * max(2.5, viewWidth / 768.0)) * gl_Position.w;
+    gl_Position.xy += side * screenPixel * (wide * max(2.5, viewWidth / 768.0)) * gl_Position.w;
 #endif
-    gl_Position.xy += taaOffset() * gl_Position.w;
+    gl_Position = jittered(gl_Position);
 }
 
 #else
@@ -102,6 +102,7 @@ vec3 outlineColor(vec3 world) {
 }
 
 void main() {
+    stayInside();
     if (outline > 0.0) {
 #ifdef TAA
         if (OUTLINE_OPACITY < gradientNoise(gl_FragCoord.xy, frameCounter)) {

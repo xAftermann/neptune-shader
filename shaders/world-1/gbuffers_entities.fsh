@@ -6,6 +6,7 @@
 #define NETHER
 #define FRAGMENT
 #define ENTITIES
+#define GROWING
 
 /* DRAWBUFFERS:0123 */
 

@@ -50,68 +50,67 @@ vec3 windOffset(int id, vec3 world, vec3 middle, bool upper, float level) {
     // All vertices of a plant use the same place, both halves of a tall one as well
     vec2 root = world.xz + middle.xz;
     float height = middle == vec3(0.0) ? (upper ? 1.0 : 0.0) : saturate(0.5 - middle.y);
-    vec3 offset = vec3(0.0);
+    // Where the wind is felt, how strong, and how high a stem stands in it. -1 is for leaves, -2 for flat things that hang.
+    vec2 place = root;
+    float power = 0.0;
+    float stem = height;
 
     switch (id) {
 #ifdef WAVING_PLANTS
-        case 100: case 101: case 102: case 131: case 132: case 151: case 152: {
+        case 100: case 101: case 102: case 131: case 132: case 151: case 152:
             // Grass is softer than flowers and crops
-            float soft = id == 100 ? 0.30 : 0.17;
-            offset = bendStem(windPush(root) * (soft * open * height * height), height);
+            power = (id == 100 ? 0.30 : 0.17) * open * height * height;
             break;
-        }
-        case 103: case 104: {
-            height += id == 104 ? 1.0 : 0.0;
-            offset = bendStem(windPush(root) * (0.11 * open * height * height), height);
+        case 103: case 104:
+            stem = height + (id == 104 ? 1.0 : 0.0);
+            power = 0.11 * open * stem * stem;
             break;
-        }
 #endif
 #ifdef WAVING_LEAVES
-        case 105: case 150: {
-            // Depends on the place only, neighbors share their corners and stay together
-            vec2 push = windPush(world.xz + world.y * 0.7) * (0.055 * open);
-            offset = vec3(push.x, 0.5 * (push.x - push.y), push.y);
+        case 105: case 150:
+            // Depends on the place only, neighbors share their corners and stay together. Further away than this they
+            // would move by less than a pixel.
+            place = world.xz + world.y * 0.7;
+            power = 0.055 * open * linearStep(110.0, 80.0, length(world - cameraPosition));
+            stem = -1.0;
             break;
-        }
-        case 106: case 107: case 108: case 130: {
-            vec2 push = windPush(world.xz + world.y * 0.45) * (0.05 * open);
-            offset = vec3(push.x, 0.0, push.y);
+        case 106: case 107: case 108: case 130:
+            place = world.xz + world.y * 0.45;
+            power = 0.05 * open;
+            stem = -2.0;
             break;
-        }
 #endif
 #ifdef WAVING_WATERPLANTS
         case 109: {
             vec2 push = currentPush(world) * 0.07;
-            offset = vec3(push.x, 0.0, push.y);
-            break;
+            return vec3(push.x, 0.0, push.y);
         }
         case 110: case 111: {
             height += id == 111 ? 1.0 : 0.0;
-            vec2 push = currentPush(vec3(root.x, world.y, root.y)) * (0.09 * height);
-            offset = bendStem(push, height);
-            break;
+            return bendStem(currentPush(vec3(root.x, world.y, root.y)) * (0.09 * height), height);
         }
-        case 112: {
-            offset.y = waveOffset(world.xz).y;
-            break;
-        }
+        case 112:
+            return vec3(0.0, waveOffset(world.xz).y * eyeCalm(world - cameraPosition), 0.0);
 #endif
 #ifdef WAVING_LANTERNS
-        case 120: {
-            vec2 push = windPush(root + world.y * 0.3) * (0.035 * open);
-            offset = vec3(push.x, 0.0, push.y);
+        case 120:
+            place = root + world.y * 0.3;
+            power = 0.035 * open;
+            stem = -2.0;
             break;
-        }
-        case 121: case 122: case 123: {
+        case 121: case 122: case 123:
             // Starts where the chain above ends and swings around that point
-            float top = world.y + middle.y + 0.5;
-            vec2 push = windPush(root + top * 0.3) * open;
-            offset = bendStem(push * (0.035 + 0.11 * (1.0 - height)), 1.0);
+            place = root + (world.y + middle.y + 0.5) * 0.3;
+            power = (0.035 + 0.11 * (1.0 - height)) * open;
+            stem = 1.0;
             break;
-        }
 #endif
         default:
             break;
     }
-    return offset;
+    if (power <= 0.0) {
+        return vec3(0.0);
+    }
+    vec2 push = windPush(place) * power;
+    return stem > -0.5 ? bendStem(push, stem) : vec3(push.x, stem > -1.5 ? 0.5 * (push.x - push.y) : 0.0, push.y);
 }

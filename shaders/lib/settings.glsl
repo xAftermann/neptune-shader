@@ -28,6 +28,7 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define BLOCKLIGHT_KELVIN 2400 // [1800 2000 2200 2400 2600 2800 3200 4000 5000]
 #define COLORED_LIGHTS
 #define COLORED_LIGHT_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 2.00]
+#define VOXEL_LIGHT
 #define HANDHELD_LIGHT
 #define HANDHELD_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 2.00]
 #define EMISSION_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 2.00 3.00]
@@ -102,7 +103,13 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define AURORA 1 // [0 1 2]
 #define AURORA_BRIGHTNESS 1.00 // [0.50 0.75 1.00 1.25 1.50 2.00]
 
+// Seasons
+#define SEASONS 1 // [0 1 2 3 4 5]
+#define SEASON_DAYS 8 // [2 4 6 8 12 16 24 32]
+
 // Weather
+#define STORM_STRENGTH 1.00 // [0.00 0.50 0.75 1.00 1.50 2.00]
+#define SNOW_COVER 1.00 // [0.00 0.25 0.50 0.75 1.00]
 #define RAIN_PUDDLES 1.00 // [0.00 0.25 0.50 0.75 1.00 1.25 1.50]
 #define RAIN_RIPPLES
 #define RAIN_FOG 1.00 // [0.00 0.50 1.00 1.50 2.00]
@@ -128,9 +135,15 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define UNDERWATER_CAUSTICS 2 // [0 1 2]
 #define UNDERWATER_GODRAYS
 #define UNDERWATER_MARINE_SNOW 1 // [0 1]
+#define WATER_TURBIDITY_BLUR 1 // [0 1 2]
+#define HALOCLINE_LAYER
+#define SHORELINE_FOAM
+#define WATERFALLS
+#define NIGHT_BIOLUMINESCENCE
 #define SSR
 #define SSR_STEPS 16 // [8 12 16 24 32 48]
 #define BLOCK_REFLECTIONS
+#define WORLD_REFLECTIONS
 #define GLASS_REFRACTION
 
 // Nether
@@ -155,6 +168,7 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define BLOOM_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 2.00 3.00]
 #define BLOOM_RADIUS 1.00 // [0.50 0.75 1.00 1.25 1.50]
 #define TAA
+#define RENDER_SCALE 100 // [50 59 67 75 85 100]
 #define SHARPENING 0.50 // [0.00 0.25 0.50 0.75 1.00]
 #define SATURATION 1.00 // [0.70 0.80 0.90 1.00 1.10 1.20 1.30 1.40 1.50]
 #define VIBRANCE 1.00 // [0.70 0.80 0.90 1.00 1.10 1.20 1.30 1.40 1.50]
@@ -184,6 +198,11 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 #define CRYSTAL_IRIDESCENCE
 #define SNOW_SPARKLE 1.00 // [0.00 0.50 1.00 1.50 2.00]
 #define GLINT_STYLE 1 // [0 1]
+#define CREATURE_DETAIL 2 // [0 1 2]
+#define FUR_LAYERS 12 // [0 6 9 12 16 24]
+#define LIVING_EYES
+#define LUSH_FOLIAGE 2 // [0 1 2]
+#define FOREST_LIGHT
 
 // Frame around the selected block
 #define OUTLINE_STYLE 0 // [0 1 2 3]
@@ -213,7 +232,9 @@ const float shadowDistance = 128.0; // [64.0 80.0 96.0 128.0 160.0 192.0 256.0 3
 // Shows one buffer instead of the picture
 #define DEBUG_VIEW 0 // [0 1 2 3 4 5 6 7 8 9]
 
-// Only shaders.properties uses these two, without the empty blocks the menu would not find them
+// The menu only finds a switch that stands in a line of its own like this somewhere
+#ifdef FOREST_LIGHT
+#endif
 #ifdef BLOCK_ENTITY_SHADOWS
 #endif
 #ifdef DH_SHADOWS
@@ -285,6 +306,8 @@ const float entityShadowDistanceMul = 0.25;
 const float entityShadowDistanceMul = 1.0;
 #endif
 const float shadowIntervalSize = 2.0;
+// Blocks around the camera that go into the shadow pass even when nobody sees their shadow, for lampfield.glsl
+const float voxelDistance = 64.0;
 
 const int noiseTextureResolution = 256;
 const float ambientOcclusionLevel = 1.0;

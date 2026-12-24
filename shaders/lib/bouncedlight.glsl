@@ -38,7 +38,7 @@ vec3 bounceRay(vec3 view, vec3 ray, vec3 way, float noise) {
             // The light of lamps already comes from the light map
             float emission = texelFetch(colortex3, pixel, 0).a;
             float dull = emission < 0.998 ? 1.0 - min(emission * 4.0, 1.0) : 1.0;
-            return texelFetch(colortex5, ivec2(old * viewSize), 0).rgb * dull;
+            return texelFetch(colortex5, ivec2(old * screenSize), 0).rgb * dull;
         }
         before = t;
     }
