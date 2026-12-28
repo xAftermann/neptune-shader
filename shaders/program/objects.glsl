@@ -41,6 +41,9 @@ uniform int currentRenderedItemId;
 #ifdef ENTITIES
 uniform vec4 entityColor;
 #endif
+#ifndef BLOCK
+uniform sampler2D gtexture;
+#endif
 
 // Glint and eyes are drawn again at exactly the same depth
 invariant gl_Position;
@@ -51,6 +54,22 @@ in vec4 at_tangent;
 out Body {
 #include "/lib/body.glsl"
 };
+
+#ifndef BLOCK
+bool oneOf(float size, vec3 sizes) {
+    return lowest(abs(vec3(size) - sizes)) < 0.05;
+}
+
+// Whether this face shows the skin of a player. Mods draw plates and glasses with the same programs and give them no number.
+// Skins are small, and on larger ones every face still lies on the grid of 64 x 64: 8, 4 or 3 wide and 8, 12 or 4 high.
+bool isSkin(vec2 middle, vec2 reach) {
+    if (textureSize(gtexture, 0).x <= 128) {
+        return true;
+    }
+    vec2 corner = (middle - reach) * 64.0;
+    return oneOf(reach.x * 128.0, vec3(8.0, 4.0, 3.0)) && oneOf(reach.y * 128.0, vec3(8.0, 12.0, 4.0)) && highest(abs(corner - round(corner)).xyy) < 0.05;
+}
+#endif
 
 void main() {
     vec2 uv = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
@@ -89,8 +108,9 @@ void main() {
         // Without help from the loader the side of the screen tells the two hands apart
         item = max(view.x >= 0.0 ? heldItemId : heldItemId2, 0);
     }
+    bool arm = item == 0 && isSkin(tile.xy, tile.zw);
     material = HAND;
-    finish = item > 0 ? finishOf(item) : finishOfEntity(803);
+    finish = arm ? finishOfEntity(803) : finishOf(item);
     glowing = glowRule(item);
     lamp = lampHue(item);
 #elif defined BLOCK
@@ -100,8 +120,10 @@ void main() {
     glowing = glowRule(blockEntityId);
     lamp = lampHue(blockEntityId);
 #else
+    // A plate in the hand of a player is no part of the body
+    int body = entityId == 803 && item == 0 && !isSkin(tile.xy, tile.zw) ? 0 : entityId;
     material = entityId == 800 ? UNLIT : ENTITY;
-    finish = item > 0 ? finishOf(item) : finishOfEntity(entityId);
+    finish = item > 0 ? finishOf(item) : finishOfEntity(body);
     glowing = item > 0 ? glowRule(item) : glowRuleEntity(entityId);
     lamp = item > 0 ? lampHue(item) : vec3(1.0);
 #endif
@@ -112,7 +134,7 @@ void main() {
     vec4 flash = vec4(0.0);
     coat = vec2(0.0);
 #ifdef ENTITIES
-    mob = entityId;
+    mob = body;
     flash = entityColor;
     // The game adds the sparks of a charged creeper or a young wither on top, with a grey tint and a sliding texture.
     // Written over the body they would be black.
@@ -125,9 +147,9 @@ void main() {
 #if CREATURE_DETAIL > 0 && !defined BLOCK
 #ifdef HELD
     // The bare arm of the player
-    kind = item == 0 ? KIND_SKIN : KIND_NONE;
+    kind = arm ? KIND_SKIN : KIND_NONE;
 #else
-    kind = item > 0 || material == UNLIT ? KIND_NONE : creatureKind(entityId);
+    kind = item > 0 || material == UNLIT ? KIND_NONE : creatureKind(body);
     material = kindMaterial(kind, material);
 #endif
 #endif

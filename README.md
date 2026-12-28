@@ -8,7 +8,7 @@ A water focused shader pack for Minecraft with Iris and OptiFine.
 
 ## Install
 
-Put the zip (`Neptune_Shader-v1.3.0.zip` or newer) from the [Releases page](https://github.com/xAftermann/neptune-shader/releases/latest) into `.minecraft/shaderpacks` and choose it in the shader menu.
+Put the zip (`Neptune_Shader-v1.3.1.zip` or newer) from the [Releases page](https://github.com/xAftermann/neptune-shader/releases/latest) into `.minecraft/shaderpacks` and choose it in the shader menu.
 
 ## Features
 

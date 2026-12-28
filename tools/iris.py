@@ -58,7 +58,9 @@ def class_path(game, folder):
     if not clients:
         sys.exit(f"Minecraft {version} Fabric ile hiç açılmamış")
     libraries = {}
-    for path in sorted((game / "libraries").rglob("*.jar")):
+    # The newest of every library wins, 2.26 is newer than 2.8
+    newest = lambda path: [int(part) for part in re.findall(r"\d+", path.parent.name)]
+    for path in sorted((game / "libraries").rglob("*.jar"), key=newest):
         place = path.relative_to(game / "libraries").parts
         if "natives" not in path.name and "minecraft" not in "/".join(place[:2]):
             libraries[place[:-2]] = path

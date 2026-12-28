@@ -2,6 +2,11 @@
 
 Neptune Shader, woldan wno91x xafterman xaeonn. Copyright 2026. All rights reserved.
 
+## 1.3.1
+
+- Fixed lines on plates, bowls, glasses and cutlery that mods such as Chloris draw in the hand. The shader took them for a bare arm and gave them the relief of skin. The same is fixed for what other players hold
+- The nine crops that came with Chloris 0.3.0 (lentil, chickpea, pepper, onion, mint, sesame, tea, coffee and pistachio) are known to the shader and sway like the other crops
+
 ## 1.3.0
 
 Living things
